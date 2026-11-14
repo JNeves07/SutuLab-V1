@@ -1,0 +1,841 @@
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createLab } from './scene/lab.js';
+import { Skin } from './scene/skin.js';
+import { Needle } from './scene/needle.js';
+import { InstrumentTray } from './scene/instruments.js';
+import { Patient } from './scene/patient.js';
+import { createEnvironment } from './scene/materials.js';
+import { makeClothNormal, makeClothTexture } from './scene/textures.js';
+import { Board } from './scene/board.js';
+import { Hud } from './ui/hud.js';
+import { UI } from './ui/dom.js';
+import { AudioFX } from './ui/audio.js';
+import { ScoringEngine } from './core/scoring.js';
+import { AttemptStore } from './core/store.js';
+import { createSteps } from './steps.js';
+import { CASE } from './core/case.js';
+import {
+  TABLE,
+  PAD,
+  PAD_TOP,
+  DESKTOP_CAMERA,
+  QUALITY_PRESETS,
+  plannedStitchPositions,
+} from './scene/config.js';
+
+const WELCOME = {
+  kicker: 'SIMULADOR DE SUTURA SIMPLES',
+  title: 'SKINSUT VR',
+  body: [
+    'Laboratório clínico imersivo para treinar a técnica de sutura simples com avaliação por competências.',
+    'Clique em "Iniciar treinamento" para começar. No VR, basta colocar o óculos e usar o controle.',
+  ],
+  note: 'V1 · 10 etapas · 1.000 pontos · classificação Ouro/Prata/Bronze',
+};
+
+export class SkinSutApp {
+  constructor({ canvas }) {
+    this.canvas = canvas;
+    this.store = new AttemptStore();
+    this.audio = new AudioFX();
+    this.sound = this.audio;
+
+    this.running = false;
+    this.currentStep = null;
+    this.stepIndex = -1;
+    this.steps = [];
+    this.engine = new ScoringEngine();
+    this.attemptStitches = [];
+    this.knotTensions = [];
+    this.logs = [];
+    this.hint = '';
+    this.elapsed = 0;
+    this.startTime = 0;
+    this.cameraTween = null;
+    this.camTarget = DESKTOP_CAMERA.target.clone();
+    this.activePointer = null;
+    this.xrControllerActive = null;
+    this.fpsTime = 0;
+    this.fpsFrames = 0;
+    this.hudTime = 0;
+    this.downgraded = false;
+
+    this.detectedQuality = this.detectQuality();
+
+    this.initRenderer();
+    this.initScene();
+    this.initBoards();
+    this.initExtras();
+    this.initInput();
+    this.initUI();
+    this.initXR();
+
+    this.mainBoard.setContent(WELCOME);
+    this.hud.group.visible = false;
+
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+
+    this.clock = new THREE.Clock();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // ------------------------------------------------------------------ setup
+  detectQuality() {
+    const memory = navigator.deviceMemory ?? 8;
+    const cores = navigator.hardwareConcurrency ?? 8;
+    if (memory <= 4 || cores <= 4) return 'baixo';
+    if (memory <= 8 || cores <= 8) return 'medio';
+    return 'alto';
+  }
+
+  initRenderer() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false,
+      stencil: false,
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.xr.enabled = true;
+    this.renderer.xr.setReferenceSpaceType('local-floor');
+    this.applyQuality('medio');
+  }
+
+  initScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xe7f0f4);
+    this.scene.fog = new THREE.Fog(0xe7f0f4, 3.6, 8.5);
+
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 30);
+    this.player = new THREE.Group();
+    this.player.add(this.camera);
+    this.scene.add(this.player);
+
+    this.camera.position.copy(DESKTOP_CAMERA.position);
+    this.camera.lookAt(DESKTOP_CAMERA.target);
+
+    const preset = QUALITY_PRESETS[this.detectedQuality] ?? QUALITY_PRESETS.medio;
+    const detail = preset.id === 'baixo' ? 0.55 : preset.id === 'alto' ? 1.35 : 1;
+
+    // Iluminação de ambiente procedural: reflexos coerentes no aço, vidro e pele.
+    this.scene.environment = createEnvironment(this.renderer);
+    this.scene.environmentIntensity = 0.55;
+
+    this.lab = createLab({ anisotropy: preset.anisotropy, shadows: true });
+    this.scene.add(this.lab.group);
+
+    this.skin = new Skin({
+      anisotropy: preset.anisotropy,
+      shadows: true,
+      stitchCount: CASE.plan.stitchCount,
+      detail,
+    });
+    this.scene.add(this.skin.group);
+
+    this.needle = new Needle();
+    this.scene.add(this.needle.object3d);
+
+    this.tray = new InstrumentTray({ anisotropy: preset.anisotropy });
+    this.tray.setOnSelect((id, selected) => this.currentStep?.onTray?.(id, selected));
+    this.scene.add(this.tray.group);
+
+    this.patient = new Patient({ shadows: true });
+    this.scene.add(this.patient.group);
+
+    this.planned = plannedStitchPositions(CASE.plan.stitchCount);
+  }
+
+  initBoards() {
+    this.mainBoard = new Board({ width: 0.68, height: 0.44 });
+    this.mainBoard.group.position.set(-0.52, 1.06, -0.03);
+    this.mainBoard.group.rotation.set(-0.05, 0.47, 0);
+    this.scene.add(this.mainBoard.group);
+    this.mainBoard.onAction = (id) => this.currentStep?.action?.(id);
+    this.mainBoard.onGauge = (value) => {
+      this.currentStep?.gauge?.(value);
+      this.updateHud(true);
+    };
+    // Alias usado pelos passos (gauges e leitura do painel principal).
+    this.board = this.mainBoard;
+
+    this.hud = new Hud({ width: 0.46, height: 0.17 });
+    this.hud.group.position.set(0.5, 1.24, 0.03);
+    this.hud.group.rotation.set(0, -0.42, 0);
+    this.scene.add(this.hud.group);
+  }
+
+  initExtras() {
+    // Campo estéril (tecido com fenestra)
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.27, -0.2);
+    shape.lineTo(0.27, -0.2);
+    shape.lineTo(0.27, 0.2);
+    shape.lineTo(-0.27, 0.2);
+    shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-0.13, -0.075);
+    hole.lineTo(-0.13, 0.075);
+    hole.lineTo(0.13, 0.075);
+    hole.lineTo(0.13, -0.075);
+    hole.closePath();
+    shape.holes.push(hole);
+
+    this.sterileField = new THREE.Group();
+    const fieldMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape, 6),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: makeClothTexture('#2f7f6e', 4),
+        normalMap: makeClothNormal(4),
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughness: 0.94,
+        metalness: 0,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      })
+    );
+    fieldMesh.receiveShadow = true;
+    this.sterileField.add(fieldMesh);
+
+    // Reforço da fenestra, como nos campos cirúrgicos reais.
+    const hemMat = new THREE.MeshStandardMaterial({ color: 0x25695d, roughness: 0.92 });
+    for (const z of [-0.075, 0.075]) {
+      const hem = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.004, 0.003, 2, 0.0012), hemMat);
+      hem.position.set(0, z, 0.0018);
+      this.sterileField.add(hem);
+    }
+    for (const x of [-0.13, 0.13]) {
+      const hem = new THREE.Mesh(new RoundedBoxGeometry(0.003, 0.15, 0.003, 2, 0.0012), hemMat);
+      hem.position.set(x, 0, 0.0018);
+      this.sterileField.add(hem);
+    }
+
+    this.sterileField.rotation.x = -Math.PI / 2;
+    this.sterileField.position.set(0, TABLE.top + 0.006, PAD.z);
+    this.sterileField.visible = false;
+    this.scene.add(this.sterileField);
+
+    // Pápula da anestesia: elevação da pele com halo esbranquiçado.
+    this.wheal = new THREE.Group();
+    const whealDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.009, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe8bda3,
+        roughness: 0.5,
+        metalness: 0,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xffd3bd),
+        clearcoat: 0.2,
+        clearcoatRoughness: 0.6,
+        envMapIntensity: 0.5,
+      })
+    );
+    whealDome.scale.set(1.15, 0.55, 0.9);
+    whealDome.position.y = 0.0003;
+    this.wheal.add(whealDome);
+    const whealHalo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0115, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xf1d3c0,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    whealHalo.rotation.x = -Math.PI / 2;
+    whealHalo.position.y = 0.0002;
+    this.wheal.add(whealHalo);
+    const whealMark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0007, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0x8f4438, toneMapped: false })
+    );
+    whealMark.position.set(0.0025, 0.0051, 0.0015);
+    this.wheal.add(whealMark);
+    this.wheal.position.set(0.028, PAD_TOP + 0.0004, PAD.z - 0.008);
+    this.wheal.visible = false;
+    this.scene.add(this.wheal);
+
+    // Curativo: gaze com trama, compressa central e fitas adesivas.
+    this.bandage = new THREE.Group();
+    const gauze = new THREE.Mesh(
+      new RoundedBoxGeometry(0.078, 0.0035, 0.03, 3, 0.0016),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: makeClothTexture('#f7fafc', 4),
+        normalMap: makeClothNormal(4),
+        normalScale: new THREE.Vector2(0.6, 0.6),
+        roughness: 0.95,
+        metalness: 0,
+      })
+    );
+    gauze.position.y = 0.0024;
+    gauze.castShadow = true;
+    this.bandage.add(gauze);
+    const compress = new THREE.Mesh(
+      new RoundedBoxGeometry(0.04, 0.0024, 0.016, 3, 0.0012),
+      new THREE.MeshStandardMaterial({
+        color: 0xf1e7d6,
+        roughness: 0.96,
+        metalness: 0,
+      })
+    );
+    compress.position.y = 0.0044;
+    this.bandage.add(compress);
+    for (const z of [-0.023, 0.023]) {
+      const tape = new THREE.Mesh(
+        new RoundedBoxGeometry(0.112, 0.0018, 0.012, 3, 0.0008),
+        new THREE.MeshStandardMaterial({
+          color: 0xe8dac6,
+          roughness: 0.88,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.94,
+        })
+      );
+      tape.position.set(0, 0.0032, z);
+      this.bandage.add(tape);
+    }
+    this.bandage.position.set(0, PAD_TOP, PAD.z);
+    this.bandage.visible = false;
+    this.scene.add(this.bandage);
+
+    // Cursor 3D (mouse / mesa digitalizadora)
+    this.cursor = new THREE.Mesh(
+      new THREE.RingGeometry(0.0035, 0.0055, 24),
+      new THREE.MeshBasicMaterial({ color: 0x0b7a70, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })
+    );
+    this.cursor.renderOrder = 30;
+    this.cursor.visible = false;
+    this.scene.add(this.cursor);
+
+    this.pickables = [
+      this.mainBoard.mesh,
+      this.hud.mesh,
+      ...this.skin.raycastables,
+      ...this.tray.raycastables,
+    ];
+  }
+
+  initInput() {
+    this.raycaster = new THREE.Raycaster();
+    this.ndc = new THREE.Vector2();
+
+    this.canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
+    this.canvas.addEventListener('pointermove', (event) => this.onPointerMove(event));
+    this.canvas.addEventListener('pointerup', (event) => this.onPointerUp(event));
+    this.canvas.addEventListener('pointerleave', () => {
+      this.cursor.visible = false;
+    });
+    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    window.addEventListener('pointerdown', () => this.audio.ensure(), { once: true });
+  }
+
+  initUI() {
+    this.ui = new UI({
+      store: this.store,
+      audio: this.audio,
+      onStart: ({ quality, inputMode }) => this.startAttempt({ quality, inputMode }),
+      onMenu: () => this.menu(),
+      onQualityChange: (preset) => this.applyQuality(preset),
+    });
+  }
+
+  initXR() {
+    const button = VRButton.createButton(this.renderer);
+    button.id = 'vr-button';
+    button.style.cssText += 'bottom:18px;left:18px;transform:none;position:fixed;z-index:60;';
+    document.body.appendChild(button);
+
+    this.renderer.xr.addEventListener('sessionstart', () => {
+      document.body.classList.add('xr-active');
+      this.player.position.set(0, 0, 0.95);
+      this.camera.position.set(0, 0, 0);
+      this.camera.rotation.set(0, 0, 0);
+      this.cameraTween = null;
+
+      // No VR, a interface 2D não é visível: inicia automaticamente.
+      if (!this.running) {
+        this.ui.hideOverlays();
+        this.startAttempt({
+          quality: this.ui.settings.quality ?? 'auto',
+          inputMode: 'vr',
+        });
+      }
+      this.ui.setRunning(false);
+      this.setupControllers();
+    });
+
+    this.renderer.xr.addEventListener('sessionend', () => {
+      document.body.classList.remove('xr-active');
+      this.player.position.set(0, 0, 0);
+      this.camera.position.copy(DESKTOP_CAMERA.position);
+      this.camera.rotation.set(0, 0, 0);
+      this.camTarget.copy(DESKTOP_CAMERA.target);
+      this.camera.lookAt(this.camTarget);
+      this.ui.setRunning(this.running);
+      this.ui.setMode(this.ui.settings.input ?? 'mouse');
+      this.clearControllers();
+    });
+  }
+
+  setupControllers() {
+    this.controllers = [];
+    for (let i = 0; i < 2; i += 1) {
+      const controller = this.renderer.xr.getController(i);
+      controller.userData.index = i;
+
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.6)]),
+        new THREE.LineBasicMaterial({ color: 0x0b7a70, transparent: true, opacity: 0.85 })
+      );
+      line.scale.z = 1.6;
+      controller.add(line);
+
+      const tip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.008, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0x0b7a70 })
+      );
+      tip.position.z = -0.02;
+      controller.add(tip);
+
+      controller.addEventListener('selectstart', () => this.onControllerDown(controller));
+      controller.addEventListener('selectend', () => this.onControllerUp(controller));
+
+      this.scene.add(controller);
+      this.controllers.push(controller);
+    }
+  }
+
+  clearControllers() {
+    if (!this.controllers) return;
+    for (const controller of this.controllers) this.scene.remove(controller);
+    this.controllers = [];
+    this.xrControllerActive = null;
+  }
+
+  // ---------------------------------------------------------------- quality
+  applyQuality(presetId) {
+    const preset = QUALITY_PRESETS[presetId] ?? QUALITY_PRESETS.medio;
+    this.preset = preset;
+    const ratio = Math.min(window.devicePixelRatio || 1, preset.pixelRatio);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.shadowMap.enabled = preset.shadows;
+    if (this.lab?.key) {
+      this.lab.key.castShadow = preset.shadows;
+      this.lab.key.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
+      if (this.lab.key.shadow.map) {
+        this.lab.key.shadow.map.dispose();
+        this.lab.key.shadow.map = null;
+      }
+    }
+    if (this.scene) {
+      this.scene.environmentIntensity = preset.id === 'baixo' ? 0.4 : preset.id === 'alto' ? 0.62 : 0.55;
+    }
+    if (this.lab?.surgical) {
+      this.lab.surgical.intensity = preset.id === 'baixo' ? 7 : preset.id === 'alto' ? 15 : 12;
+    }
+    if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
+    this.resize();
+  }
+
+  resize() {
+    if (!this.renderer || !this.camera) return;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height, false);
+  }
+
+  // ---------------------------------------------------------------- attempt
+  startAttempt({ quality = 'auto', inputMode = 'mouse' }) {
+    const resolved = quality === 'auto' ? this.detectedQuality : quality;
+    this.applyQuality(resolved);
+    this.downgraded = false;
+
+    this.engine = new ScoringEngine();
+    this.logs = [];
+    this.attemptStitches = [];
+    this.knotTensions = [];
+    this.hint = '';
+    this.elapsed = 0;
+    this.startTime = performance.now();
+    this.currentStep = null;
+    this.stepIndex = -1;
+    this.running = true;
+    this.inputMode = inputMode;
+    this.attemptMeta = {
+      caseId: CASE.id,
+      caseTitle: 'Sutura simples · ferida incisa em antebraço',
+      inputMode,
+      preset: resolved,
+      startedAt: new Date().toISOString(),
+    };
+
+    this.resetVisuals();
+    this.hud.group.visible = true;
+    this.mainBoard.setVisible(true);
+    this.cameraTween = null;
+    this.camera.position.copy(DESKTOP_CAMERA.position);
+    this.camTarget.copy(DESKTOP_CAMERA.target);
+    this.camera.lookAt(this.camTarget);
+
+    this.steps = createSteps(this);
+    this.ui.hideOverlays();
+    this.ui.setRunning(!this.renderer.xr.isPresenting);
+    this.ui.setMode(inputMode);
+    this.updateHud(true);
+    this.ui.toast('Treinamento iniciado. Execute as 10 etapas.', 'ok');
+    this.nextStep();
+  }
+
+  menu() {
+    if (this.running && !window.confirm('Encerrar a tentativa atual? O progresso não será salvo.')) return;
+    this.running = false;
+    this.currentStep = null;
+    this.stepIndex = -1;
+    this.hud.group.visible = false;
+    this.mainBoard.setContent(WELCOME);
+    this.needle.hide();
+    this.skin.setEnabled(false);
+    this.tray.setEnabled(false);
+    this.patient.stopTalking();
+    this.ui.showStart();
+    this.cameraTween = null;
+    this.camera.position.copy(DESKTOP_CAMERA.position);
+    this.camTarget.copy(DESKTOP_CAMERA.target);
+    this.camera.lookAt(this.camTarget);
+  }
+
+  nextStep() {
+    if (!this.running) return;
+    this.currentStep?.exit?.();
+    this.stepIndex += 1;
+    if (this.stepIndex >= this.steps.length) {
+      this.finishAttempt();
+      return;
+    }
+    this.currentStep = this.steps[this.stepIndex];
+    this.needle.hide();
+    this.skin.setEnabled(false);
+    this.tray.setEnabled(false);
+    this.mainBoard.setVisible(true);
+    this.audio.step();
+    this.updateHud(true);
+    this.currentStep.enter();
+  }
+
+  finishAttempt() {
+    if (!this.running) return;
+    this.running = false;
+    this.currentStep = null;
+    const durationS = Math.max(1, (performance.now() - this.startTime) / 1000);
+    const attempt = this.engine.finalize({
+      ...this.attemptMeta,
+      durationS,
+      stitches: this.attemptStitches,
+      logs: this.logs,
+      knotTensions: this.knotTensions,
+    });
+    const saved = this.store.save(attempt);
+    this.audio.finish();
+    this.needle.hide();
+    this.skin.setEnabled(false);
+    this.tray.setEnabled(false);
+    this.hud.group.visible = false;
+    this.hud.update(this.hudState(0));
+    this.ui.setRunning(false);
+    this.ui.showResults(saved);
+    this.logEvent('finish', `total ${saved.total} · ${saved.medal.label}`);
+  }
+
+  // ------------------------------------------------------------------- estado
+  award(itemId, fraction = 1, note = '') {
+    this.engine.add(itemId, fraction, note);
+    this.updateHud();
+  }
+
+  penalize(itemId, fraction = 0.1, reason = '') {
+    this.engine.penalize(itemId, fraction, reason);
+    this.updateHud();
+  }
+
+  omit(itemId, reason = 'Não executado') {
+    this.engine.omit(itemId, reason);
+  }
+
+  critical(id) {
+    this.engine.critical(id);
+    this.logEvent('critical', id);
+    this.updateHud(true);
+    this.audio.error();
+  }
+
+  setHint(text) {
+    this.hint = text;
+    this.updateHud(true);
+  }
+
+  toast(message, tone = 'ok', duration = 3800) {
+    this.ui.toast(message, tone, duration);
+    this.hint = message;
+    this.updateHud();
+  }
+
+  patientSay(text) {
+    this.patient.say(text);
+    this.audio.click();
+  }
+
+  patientHide() {
+    this.patient.stopTalking();
+  }
+
+  setBoard(content) {
+    this.mainBoard.setContent(content);
+  }
+
+  logEvent(type, message) {
+    this.logs.push({
+      t: Math.round((performance.now() - this.startTime) / 100) / 10,
+      type,
+      message: String(message),
+    });
+    if (this.logs.length > 600) this.logs.shift();
+  }
+
+  resetVisuals() {
+    this.skin.reset();
+    this.tray.reset();
+    this.needle.hide();
+    this.showSterileField(false);
+    this.showWheal(false);
+    this.showBandage(false);
+    this.patient.stopTalking();
+    this.focusWound(false);
+    this.mainBoard.onGauge = (value) => {
+      this.currentStep?.gauge?.(value);
+      this.updateHud(true);
+    };
+    this.mainBoard.gaugeDrag = false;
+    this.logEvent('start', 'Nova tentativa');
+  }
+
+  showSterileField(visible) {
+    this.sterileField.visible = visible;
+  }
+
+  showWheal(visible) {
+    this.wheal.visible = visible;
+  }
+
+  showBandage(visible) {
+    this.bandage.visible = visible;
+  }
+
+  focusWound(on) {
+    if (this.renderer.xr.isPresenting) return;
+    this.cameraTween = {
+      t: 0,
+      duration: 0.7,
+      fromPos: this.camera.position.clone(),
+      toPos: on ? new THREE.Vector3(0.18, 1.06, 0.52) : DESKTOP_CAMERA.position.clone(),
+      fromTarget: this.camTarget.clone(),
+      toTarget: on ? new THREE.Vector3(0.03, 0.82, PAD.z) : DESKTOP_CAMERA.target.clone(),
+    };
+  }
+
+  hudState() {
+    return {
+      step: Math.min(10, this.stepIndex + 1),
+      stepTitle: this.currentStep?.title ?? (this.running ? 'Encerrando' : 'Menu'),
+      score: this.engine.total,
+      max: 1000,
+      time: this.elapsed,
+      criticals: this.engine.criticals.length,
+      hint: this.hint,
+    };
+  }
+
+  updateHud(force = false) {
+    if (!this.hud?.group.visible && !force) return;
+    this.hud.group.visible = this.hud.group.visible || force;
+    this.hud.update(this.hudState());
+  }
+
+  // ------------------------------------------------------------------- input
+  pointerRay(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.ndc, this.camera);
+  }
+
+  pick() {
+    const hits = this.raycaster.intersectObjects(this.pickables, false);
+    for (const hit of hits) {
+      const handler = hit.object.userData.handler;
+      if (handler) return { ...hit, handler };
+    }
+    return null;
+  }
+
+  boardUvFromRay(board) {
+    const point = new THREE.Vector3();
+    const plane = new THREE.Plane();
+    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(board.mesh.getWorldQuaternion(new THREE.Quaternion()));
+    plane.setFromNormalAndCoplanarPoint(normal, board.mesh.getWorldPosition(new THREE.Vector3()));
+    if (!this.raycaster.ray.intersectPlane(plane, point)) return null;
+    const local = board.mesh.worldToLocal(point.clone());
+    return { x: local.x / board.width + 0.5, y: local.y / board.height + 0.5 };
+  }
+
+  onPointerDown(event) {
+    if (event.button !== 0) return;
+    if (this.renderer.xr.isPresenting) return;
+    this.audio.ensure();
+    this.pointerRay(event.clientX, event.clientY);
+    const hit = this.pick();
+    this.activePointer = hit ?? null;
+    if (hit?.handler?.onDown) hit.handler.onDown(hit);
+    if (hit) {
+      this.canvas.setPointerCapture?.(event.pointerId);
+      this.audio.click();
+    }
+  }
+
+  onPointerMove(event) {
+    if (this.renderer.xr.isPresenting) return;
+    this.pointerRay(event.clientX, event.clientY);
+
+    const activeBoard =
+      this.activePointer?.handler instanceof Board ? this.activePointer.handler : null;
+    if (activeBoard?.gaugeDrag) {
+      const uv = this.boardUvFromRay(activeBoard);
+      if (uv) activeBoard.pointerMove({ uv });
+      return;
+    }
+
+    const hit = this.pick();
+    if (hit?.handler?.onMove) hit.handler.onMove(hit);
+
+    // Cursor 3D sobre pele/bandeja
+    if (hit && (hit.handler === this.skin || hit.handler === this.tray) && hit.point) {
+      const normal = hit.face
+        ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+        : new THREE.Vector3(0, 1, 0);
+      this.cursor.position.copy(hit.point).addScaledVector(normal, 0.0012);
+      this.cursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      this.cursor.visible = true;
+      this.canvas.style.cursor = 'crosshair';
+    } else {
+      this.cursor.visible = false;
+      this.canvas.style.cursor = hit ? 'pointer' : 'default';
+    }
+  }
+
+  onPointerUp(event) {
+    if (this.renderer.xr.isPresenting) return;
+    this.pointerRay(event.clientX, event.clientY);
+    const hit = this.pick();
+    const active = this.activePointer;
+    if (active?.handler?.onUp) active.handler.onUp(hit);
+    this.activePointer = null;
+  }
+
+  setupControllerRay(controller) {
+    const rotation = new THREE.Matrix4().extractRotation(controller.matrixWorld);
+    this.raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+    this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(rotation);
+  }
+
+  onControllerDown(controller) {
+    this.setupControllerRay(controller);
+    const hit = this.pick();
+    this.xrControllerActive = { controller, handler: hit?.handler ?? null };
+    if (hit?.handler?.onDown) hit.handler.onDown(hit);
+    if (hit) this.audio.click();
+  }
+
+  onControllerUp(controller) {
+    this.setupControllerRay(controller);
+    const hit = this.pick();
+    this.xrControllerActive?.handler?.onUp?.(hit);
+    this.xrControllerActive = null;
+  }
+
+  updateXRInput() {
+    if (!this.xrControllerActive) return;
+    const { controller } = this.xrControllerActive;
+    this.setupControllerRay(controller);
+    const hit = this.pick();
+    if (hit?.handler?.onMove) hit.handler.onMove(hit);
+    const board = this.xrControllerActive.handler;
+    if (board instanceof Board && board.gaugeDrag) {
+      const uv = this.boardUvFromRay(board);
+      if (uv) board.pointerMove({ uv });
+    }
+  }
+
+  // -------------------------------------------------------------------- loop
+  frame() {
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const now = performance.now();
+
+    if (this.running) {
+      this.elapsed = (now - this.startTime) / 1000;
+      this.hudTime += dt;
+      if (this.hudTime > 0.2) {
+        this.hudTime = 0;
+        this.updateHud();
+      }
+    }
+
+    this.skin.update(dt);
+    this.needle.update(dt);
+    this.tray.update(dt, this.camera);
+    this.patient.update(dt, this.camera);
+    this.mainBoard.update();
+    this.currentStep?.update?.(dt);
+
+    if (this.cameraTween) {
+      const tween = this.cameraTween;
+      tween.t += dt / tween.duration;
+      const t = Math.min(1, tween.t);
+      const eased = t * t * (3 - 2 * t);
+      this.camera.position.lerpVectors(tween.fromPos, tween.toPos, eased);
+      this.camTarget.lerpVectors(tween.fromTarget, tween.toTarget, eased);
+      this.camera.lookAt(this.camTarget);
+      if (t >= 1) this.cameraTween = null;
+    }
+
+    this.updateXRInput();
+    this.monitorPerformance(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  monitorPerformance(dt) {
+    if (this.renderer.xr.isPresenting || this.downgraded) return;
+    this.fpsTime += dt;
+    this.fpsFrames += 1;
+    if (this.fpsTime < 3) return;
+    const fps = this.fpsFrames / this.fpsTime;
+    this.fpsTime = 0;
+    this.fpsFrames = 0;
+    if (fps < 32 && this.preset?.id !== 'baixo') {
+      this.downgraded = true;
+      this.applyQuality('baixo');
+      this.ui.toast('Desempenho ajustado automaticamente para qualidade baixa.', 'warn', 5000);
+    }
+  }
+}

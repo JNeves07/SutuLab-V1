@@ -1,0 +1,19 @@
+{
+  "name": "skinsut-vr",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SKINSUT VR - V1: simulador de sutura simples com avaliacao por competencias (desktop, mesa digitalizadora e WebXR)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}

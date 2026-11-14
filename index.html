@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#eaf2f6" />
+    <meta name="description" content="Simulador educacional de sutura simples com protocolo de 10 etapas, laboratório 3D procedural e avaliação em 1.000 pontos. Funciona em PC, mesa digitalizadora e WebXR." />
+    <title>SKINSUT VR · Simulador de Sutura Simples</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <!-- HUD 2D (desktop / mesa digitalizadora). Em VR, estas informações ficam em painéis 3D. -->
+    <div id="topbar" class="topbar hidden">
+      <div class="brand">
+        <span class="brand-mark">S</span>
+        <div>
+          <strong>SKINSUT VR</strong>
+          <small id="mode-chip">Desktop</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-help" class="ghost" type="button">Ajuda</button>
+        <button id="btn-quality" class="ghost" type="button">Qualidade</button>
+        <button id="btn-menu" class="ghost" type="button">Menu</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="overlay" class="overlay">
+      <section class="panel start-panel">
+        <header class="start-head">
+          <div class="logo">SKINSUT<span>VR</span></div>
+          <p class="tagline">Treino de sutura simples com avaliação por competências</p>
+        </header>
+
+        <div class="start-grid">
+          <div class="start-copy">
+            <h1>Sutura simples em antebraço</h1>
+            <p>
+              Caso de ferida incisa limpa de 6,5 cm em paciente adulto. O treino percorre
+              10 etapas, da avaliação inicial ao registro, e mede técnica, segurança e
+              comunicação em uma matriz de 1.000 pontos.
+            </p>
+            <ul class="feature-list">
+              <li><b>PC modesto:</b> cena procedural, sem download de modelos 3D.</li>
+              <li><b>Mesa digitalizadora:</b> a caneta funciona como ponteiro cirúrgico.</li>
+              <li><b>VR:</b> WebXR, sem instalar aplicativo no óculos.</li>
+            </ul>
+            <div class="case-chip">
+              <span>Caso V1</span>
+              Ferida incisa em antebraço · 6,5 cm · paciente adulto
+            </div>
+          </div>
+
+          <div class="start-actions">
+            <label class="field">
+              <span>Qualidade gráfica</span>
+              <select id="sel-quality">
+                <option value="auto">Automática (recomendado)</option>
+                <option value="baixo">Baixa · PC fraco</option>
+                <option value="medio">Média</option>
+                <option value="alto">Alta</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Dispositivo de entrada</span>
+              <select id="sel-input">
+                <option value="mouse">Mouse / teclado</option>
+                <option value="mesa">Mesa digitalizadora (caneta)</option>
+                <option value="vr">Óculos VR (WebXR)</option>
+              </select>
+            </label>
+
+            <button id="btn-start" class="primary" type="button">Iniciar treinamento</button>
+            <div class="row">
+              <button id="btn-ranking" class="ghost" type="button">Ranking</button>
+              <button id="btn-about" class="ghost" type="button">Como funciona</button>
+            </div>
+            <p class="fineprint">
+              Simulação educacional. Não substitui habilitação profissional nem valida
+              competência clínica real (Res. Cofen 731/2023). Os dados ficam neste navegador.
+            </p>
+            <div class="legal-links">
+              <button id="btn-privacy" type="button">Política de privacidade</button>
+              <button id="btn-terms" type="button">Termos de uso</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="results" class="overlay hidden">
+      <section class="panel results-panel">
+        <button id="btn-close-results" class="close" type="button" aria-label="Fechar">×</button>
+        <div id="results-content"></div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

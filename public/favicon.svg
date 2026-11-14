@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SKINSUT VR">
+  <rect width="64" height="64" rx="13" fill="#0f8a7e"/>
+  <path d="M16 45c8 5 24 5 32 0" fill="none" stroke="#bfe8e2" stroke-width="3" stroke-linecap="round"/>
+  <path d="M20 45l3-3M28 47l3-3M36 47l3-3M44 45l3-3" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="32" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#ffffff">S</text>
+</svg>
