@@ -147,7 +147,9 @@ A matriz completa, com os 9 domínios e todos os itens, está em `RELATORIO.md` 
 
 A cena usa apenas geometria procedural e texturas desenhadas em canvas, pensadas para PCs modestos. Os materiais são PBR e recebem um ambiente de sala gerado em memória (PMREM), o que dá reflexos coerentes ao aço, ao vidro e à pele sem baixar nenhum HDR.
 
-A mesa de treino fica próxima da câmera, com 1,42 x 0,78 m, para que a ferida e a bandeja fiquem legíveis na tela sem zoom. Ao fundo, a profissional de enfermagem usa uniforme cirúrgico azul-marinho com decote V, bolso com bordado dourado, touca com estrelas e máscara branca com pregas. Os modelos foram densificados na última rodada: a pele tem microrrelevo e bordas suaves, os instrumentos ganharam mais subdivisões e a agulha curva ficou mais fina.
+A mesa de treino fica próxima da câmera, com 1,42 x 0,78 m, para que a ferida e a bandeja fiquem legíveis na tela sem zoom. O tampo agora é aço inox escovado com mapas PBR de cor, normal e rugosidade, proteção traseira integral, borda com perfil metálico e parafusos instanciados, estrutura tubular com travamentos, pés niveladores e gaveteiro com frentes de aço e puxadores montados. Ao fundo, a profissional de enfermagem usa uniforme cirúrgico azul-marinho com decote V, bolso com bordado dourado, touca com estrelas e máscara branca com pregas. Os modelos foram densificados na última rodada: a pele tem microrrelevo e bordas suaves, os instrumentos ganharam mais subdivisões e a agulha curva ficou mais fina.
+
+A interface 3D (painel de perguntas e HUD) é desenhada com `depthTest` desativado e `renderOrder` alto, para que nenhum objeto da cena — como o recipiente amarelo de perfurocortantes — possa cobrir as alternativas. O painel foi reposicionado para ficar inteiro na tela, e o recipiente foi movido para o canto direito/traseiro da bancada, com etiqueta de risco biológico, faixa de identificação, alça e sombra de contato. Em desktop sem WebXR, o botão "VR NOT SUPPORTED" do three.js é ocultado automaticamente.
 
 | Preset | Pixel ratio | Sombras | Shadow map | Uso sugerido |
 |---|---|---|---|---|
@@ -158,7 +160,7 @@ A mesa de treino fica próxima da câmera, com 1,42 x 0,78 m, para que a ferida 
 - A qualidade **Automática** estima o perfil por memória e núcleos do processador.
 - Se a taxa ficar abaixo de ~32 FPS por alguns segundos, o app reduz automaticamente para **Baixa** e avisa no HUD.
 - O botão **Qualidade** no menu alterna entre os presets durante a execução.
-- Em medição local de referência, no preset médio: **135,8 mil triângulos** e **271 a 272 chamadas de desenho**, tanto no menu quanto durante a tentativa. O orçamento que usei como teto foi de 150 mil triângulos e 300 chamadas, para manter margem em VR standalone.
+- Em medição local de referência, no preset médio: **143,7 mil triângulos** e **289 chamadas de desenho**, tanto no menu quanto durante a tentativa. O orçamento que usei como teto foi de 150 mil triângulos e 300 chamadas, para manter margem em VR standalone.
 
 ---
 

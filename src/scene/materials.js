@@ -45,14 +45,26 @@ export function steelMaterial({ color = 0xd9e1e8, roughness = 0.22 } = {}) {
   });
 }
 
-/** Aço escovado, para bandejas e estruturas. */
-export function brushedSteelMaterial({ color = 0xb9c5d1, roughness = 0.4, map = null } = {}) {
+/** Aço escovado, para bandejas, tampo e estruturas. */
+export function brushedSteelMaterial({
+  color = 0xb9c5d1,
+  roughness = 0.4,
+  map = null,
+  normalMap = null,
+  roughnessMap = null,
+  normalScale = 0.25,
+  envMapIntensity = 1.1,
+  metalness = 1,
+} = {}) {
   return new THREE.MeshStandardMaterial({
     color,
-    metalness: 1,
+    metalness,
     roughness,
     map,
-    envMapIntensity: 1.1,
+    normalMap,
+    normalScale: new THREE.Vector2(normalScale, normalScale),
+    roughnessMap,
+    envMapIntensity,
   });
 }
 

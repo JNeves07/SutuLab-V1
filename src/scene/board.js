@@ -64,13 +64,18 @@ export class Board {
     this.material = new THREE.MeshBasicMaterial({
       map: this.texture,
       transparent: true,
+      // A interface é um HUD 3D: nunca pode ser ocluída por objetos da cena
+      // (o recipiente de perfurocortantes, por exemplo, ficava na frente das
+      // alternativas). depthTest desligado + renderOrder alto resolvem isso
+      // tanto no desktop quanto no WebXR, sem depender da posição do objeto.
+      depthTest: false,
       depthWrite: false,
       side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
       toneMapped: false,
     });
 
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), this.material);
-    this.mesh.renderOrder = 20;
+    this.mesh.renderOrder = 30;
     this.mesh.userData.handler = this;
     this.mesh.name = 'board';
 

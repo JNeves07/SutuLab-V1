@@ -4,10 +4,12 @@ import { TABLE, PAD } from './config.js';
 import {
   makeClothNormal,
   makeClothTexture,
+  makeCountertopSet,
   makeFloorTexture,
   makeMetalTexture,
   makeMonitorTexture,
   makePosterTexture,
+  makeSharpsLabelTexture,
 } from './textures.js';
 import {
   addContactShadow,
@@ -122,67 +124,170 @@ export function createLab({ anisotropy = 4, shadows = false } = {}) {
 
   // --------------------------------------------------------------- bancada
   const metalMap = makeMetalTexture(anisotropy);
-  const topMat = new THREE.MeshStandardMaterial({
-    color: 0xe8f0f5,
-    roughness: 0.28,
-    metalness: 0.14,
-    map: metalMap,
-    envMapIntensity: 0.9,
+  const counterMaps = makeCountertopSet(anisotropy);
+
+  // Tampo inox escovado: cor, normal e rugosidade em PBR. Aço real reflete o
+  // ambiente e tem micro-sulcos, em vez do brilho plástico do material antigo.
+  const topMat = brushedSteelMaterial({
+    color: 0xffffff,
+    roughness: 0.36,
+    map: counterMaps.map,
+    normalMap: counterMaps.normalMap,
+    roughnessMap: counterMaps.roughnessMap,
+    normalScale: 0.22,
+    metalness: 0.86,
+    envMapIntensity: 1.05,
   });
-  const top = rounded(TABLE.width, 0.04, TABLE.depth, 0.008, topMat);
-  top.position.set(0, TABLE.top - 0.02, TABLE.z);
+  const top = rounded(TABLE.width, 0.045, TABLE.depth, 0.01, topMat);
+  top.position.set(0, TABLE.top - 0.0225, TABLE.z);
   top.receiveShadow = shadows;
   group.add(top);
 
-  const edge = rounded(TABLE.width + 0.006, 0.012, TABLE.depth + 0.006, 0.004, brushedSteelMaterial({
-    color: 0xaebdca,
-    roughness: 0.42,
+  // Borda em duas camadas: perfil de aço e linha de sombra inferior.
+  const edge = rounded(TABLE.width + 0.006, 0.014, TABLE.depth + 0.006, 0.005, brushedSteelMaterial({
+    color: 0xb6c4d0,
+    roughness: 0.36,
     map: metalMap,
   }));
-  edge.position.set(0, TABLE.top - 0.043, TABLE.z);
+  edge.position.set(0, TABLE.top - 0.048, TABLE.z);
   group.add(edge);
+  const shadowLine = rounded(TABLE.width - 0.01, 0.008, TABLE.depth - 0.01, 0.003, plasticMaterial({
+    color: 0x637583,
+    roughness: 0.72,
+  }), { cast: false });
+  shadowLine.position.set(0, TABLE.top - 0.06, TABLE.z);
+  group.add(shadowLine);
 
-  const frameMat = brushedSteelMaterial({ color: 0x9aacba, roughness: 0.46 });
+  // Protetor traseiro integral, como em bancadas cirúrgicas reais.
+  const backsplash = rounded(TABLE.width - 0.03, 0.09, 0.018, 0.008, topMat);
+  backsplash.position.set(0, TABLE.top + 0.043, TABLE.z - TABLE.depth / 2 + 0.022);
+  group.add(backsplash);
+  const backsplashTrim = rounded(TABLE.width - 0.03, 0.008, 0.022, 0.003, steelMaterial({
+    color: 0x9fb0bd,
+    roughness: 0.3,
+  }));
+  backsplashTrim.position.set(0, TABLE.top + 0.09, TABLE.z - TABLE.depth / 2 + 0.022);
+  group.add(backsplashTrim);
+
+  // Parafusos da borda em InstancedMesh: uma chamada de desenho para a fileira.
+  const screwGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.0018, 10);
+  const screws = new THREE.InstancedMesh(
+    screwGeo,
+    steelMaterial({ color: 0x8c9ba8, roughness: 0.3 }),
+    10
+  );
+  const screwMatrix = new THREE.Matrix4();
+  for (let i = 0; i < 10; i += 1) {
+    const x = -TABLE.width / 2 + 0.09 + i * ((TABLE.width - 0.18) / 9);
+    screwMatrix.makeRotationX(Math.PI / 2);
+    screwMatrix.setPosition(x, TABLE.top - 0.047, TABLE.z + TABLE.depth / 2 - 0.008);
+    screws.setMatrixAt(i, screwMatrix);
+  }
+  screws.instanceMatrix.needsUpdate = true;
+  group.add(screws);
+
+  const frameMat = brushedSteelMaterial({ color: 0x9aacba, roughness: 0.42 });
+  const legX = TABLE.width / 2 - 0.075;
+  const legZ = TABLE.depth / 2 - 0.07;
   const legPositions = [
     [-1, -1], [1, -1], [-1, 1], [1, 1],
   ];
+  const collars = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.022, 0.022, 0.014, 12),
+    steelMaterial({ color: 0x8fa0ad, roughness: 0.36 }),
+    legPositions.length
+  );
+  const collarMatrix = new THREE.Matrix4();
+  let collarIndex = 0;
   for (const [dx, dz] of legPositions) {
     const leg = rounded(0.042, TABLE.top - 0.05, 0.042, 0.012, frameMat);
-    leg.position.set(dx * (TABLE.width / 2 - 0.075), (TABLE.top - 0.05) / 2, TABLE.z + dz * (TABLE.depth / 2 - 0.07));
+    leg.position.set(dx * legX, (TABLE.top - 0.05) / 2, TABLE.z + dz * legZ);
     group.add(leg);
+    collarMatrix.makeTranslation(leg.position.x, 0.028, leg.position.z);
+    collars.setMatrixAt(collarIndex, collarMatrix);
+    collarIndex += 1;
     const foot = cylinder(0.028, 0.032, 0.018, 12, plasticMaterial({ color: 0x69808f, roughness: 0.6 }));
     foot.position.set(leg.position.x, 0.009, leg.position.z);
     group.add(foot);
+  }
+  collars.instanceMatrix.needsUpdate = true;
+  group.add(collars);
+
+  // Travamentos tubulares: dão rigidez e leitura de estrutura de aço.
+  for (const zSign of [-1, 1]) {
+    group.add(rodBetween(
+      new THREE.Vector3(-legX, 0.22, TABLE.z + zSign * legZ),
+      new THREE.Vector3(legX, 0.22, TABLE.z + zSign * legZ),
+      0.011,
+      frameMat
+    ));
+  }
+  for (const xSign of [-1, 1]) {
+    group.add(rodBetween(
+      new THREE.Vector3(xSign * legX, 0.22, TABLE.z - legZ),
+      new THREE.Vector3(xSign * legX, 0.22, TABLE.z + legZ),
+      0.009,
+      frameMat
+    ));
   }
 
   const shelf = rounded(TABLE.width - 0.24, 0.025, TABLE.depth - 0.2, 0.006, frameMat);
   shelf.position.set(0, 0.24, TABLE.z);
   group.add(shelf);
+  for (const zSign of [-1, 1]) {
+    const lip = rounded(TABLE.width - 0.24, 0.018, 0.01, 0.003, frameMat);
+    lip.position.set(0, 0.252, TABLE.z + zSign * (TABLE.depth / 2 - 0.11));
+    group.add(lip);
+  }
 
-  // Gaveteiro sob a bancada.
+  // Gaveteiro sob a bancada, com frentes de aço e puxadores montados.
   const cabinetMat = plasticMaterial({ color: 0xdde8ef, roughness: 0.5 });
   const drawerUnit = rounded(0.42, 0.52, 0.54, 0.012, cabinetMat);
   drawerUnit.position.set(0.36, 0.34, TABLE.z);
   group.add(drawerUnit);
 
+  const drawerMat = brushedSteelMaterial({
+    color: 0xd7e2ea,
+    roughness: 0.42,
+    map: metalMap,
+    metalness: 0.55,
+    envMapIntensity: 0.9,
+  });
+  const mounts = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.008, 0.008, 0.012, 10),
+    frameMat,
+    6
+  );
+  const mountMatrix = new THREE.Matrix4();
+  let mountIndex = 0;
   for (let i = 0; i < 3; i += 1) {
-    const drawer = rounded(0.37, 0.135, 0.02, 0.006, plasticMaterial({
-      color: 0xeaf2f7,
-      roughness: 0.42,
-    }));
-    drawer.position.set(0.36, 0.48 - i * 0.155, TABLE.z + 0.278);
+    const y = 0.48 - i * 0.155;
+    const drawer = rounded(0.37, 0.135, 0.02, 0.006, drawerMat);
+    drawer.position.set(0.36, y, TABLE.z + 0.278);
     group.add(drawer);
     const handle = rodBetween(
-      new THREE.Vector3(0.25, 0.48 - i * 0.155, TABLE.z + 0.291),
-      new THREE.Vector3(0.47, 0.48 - i * 0.155, TABLE.z + 0.291),
+      new THREE.Vector3(0.25, y, TABLE.z + 0.291),
+      new THREE.Vector3(0.47, y, TABLE.z + 0.291),
       0.007,
       frameMat
     );
     group.add(handle);
+    for (const dx of [-0.11, 0.11]) {
+      mountMatrix.makeRotationX(Math.PI / 2);
+      mountMatrix.setPosition(0.36 + dx, y, TABLE.z + 0.288);
+      mounts.setMatrixAt(mountIndex, mountMatrix);
+      mountIndex += 1;
+    }
   }
+  mounts.instanceMatrix.needsUpdate = true;
+  group.add(mounts);
   const toeKick = rounded(0.4, 0.08, 0.02, 0.004, plasticMaterial({ color: 0x9fb0bc, roughness: 0.7 }));
   toeKick.position.set(0.36, 0.06, TABLE.z + 0.272);
   group.add(toeKick);
+
+  // Bancada assentada no piso: sombra de contato sob toda a estrutura.
+  addContactShadow(group, TABLE.width + 0.3, TABLE.depth + 0.3, { opacity: 0.34, y: 0.002 })
+    .position.set(0, 0.002, TABLE.z);
 
   // Proteção de silicone sob o modelo.
   const mat = rounded(0.36, 0.006, 0.27, 0.012, new THREE.MeshStandardMaterial({
@@ -385,28 +490,63 @@ export function createLab({ anisotropy = 4, shadows = false } = {}) {
   group.add(binPedal);
   addContactShadow(group, 0.46, 0.46, { opacity: 0.4, y: 0.002 }).position.set(-0.85, 0.002, -0.75);
 
-  const sharps = rounded(0.16, 0.15, 0.16, 0.014, new THREE.MeshStandardMaterial({
+  // Recipiente de perfurocortantes no canto direito/traseiro: longe do painel
+  // de perguntas, que antes ficava oculto pelo objeto amarelo.
+  const SHARPS = { x: 0.58, z: TABLE.z - 0.27 };
+  const sharpsMat = new THREE.MeshStandardMaterial({
     color: 0xe0b21f,
-    roughness: 0.55,
+    roughness: 0.42,
     metalness: 0.05,
-  }));
-  sharps.position.set(-0.5, TABLE.top + 0.075, TABLE.z - 0.18);
+    envMapIntensity: 0.7,
+  });
+  const sharps = rounded(0.16, 0.15, 0.16, 0.014, sharpsMat);
+  sharps.position.set(SHARPS.x, TABLE.top + 0.075, SHARPS.z);
   group.add(sharps);
+
+  const sharpsBand = rounded(0.164, 0.028, 0.164, 0.01, plasticMaterial({
+    color: 0x252a2e,
+    roughness: 0.65,
+  }), { cast: false });
+  sharpsBand.position.set(SHARPS.x, TABLE.top + 0.044, SHARPS.z);
+  group.add(sharpsBand);
+  const sharpsBase = rounded(0.168, 0.012, 0.168, 0.005, plasticMaterial({
+    color: 0xc99a12,
+    roughness: 0.6,
+  }));
+  sharpsBase.position.set(SHARPS.x, TABLE.top + 0.006, SHARPS.z);
+  group.add(sharpsBase);
+
   const sharpsLid = rounded(0.17, 0.025, 0.17, 0.008, new THREE.MeshStandardMaterial({
     color: 0xc99a12,
-    roughness: 0.5,
+    roughness: 0.45,
+    metalness: 0.05,
   }));
-  sharpsLid.position.set(-0.5, TABLE.top + 0.163, TABLE.z - 0.18);
+  sharpsLid.position.set(SHARPS.x, TABLE.top + 0.163, SHARPS.z);
   group.add(sharpsLid);
-  const slot = rounded(0.06, 0.006, 0.018, 0.003, new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.9 }));
-  slot.position.set(-0.5, TABLE.top + 0.177, TABLE.z - 0.18);
+  const slot = rounded(0.06, 0.006, 0.018, 0.003, new THREE.MeshStandardMaterial({
+    color: 0x2b2b2b,
+    roughness: 0.9,
+  }));
+  slot.position.set(SHARPS.x, TABLE.top + 0.177, SHARPS.z);
   group.add(slot);
   const sharpsLabel = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.09, 0.045),
-    new THREE.MeshBasicMaterial({ color: 0xfbf3dc, toneMapped: false })
+    new THREE.PlaneGeometry(0.12, 0.06),
+    new THREE.MeshBasicMaterial({ map: makeSharpsLabelTexture(anisotropy), toneMapped: false })
   );
-  sharpsLabel.position.set(-0.5, TABLE.top + 0.083, TABLE.z - 0.099);
+  sharpsLabel.position.set(SHARPS.x, TABLE.top + 0.108, SHARPS.z + 0.0815);
   group.add(sharpsLabel);
+  const sharpsHandle = rodBetween(
+    new THREE.Vector3(SHARPS.x + 0.083, TABLE.top + 0.105, SHARPS.z - 0.045),
+    new THREE.Vector3(SHARPS.x + 0.083, TABLE.top + 0.105, SHARPS.z + 0.045),
+    0.006,
+    plasticMaterial({ color: 0xc99a12, roughness: 0.5 })
+  );
+  group.add(sharpsHandle);
+  addContactShadow(group, 0.2, 0.2, { opacity: 0.35 }).position.set(
+    SHARPS.x,
+    TABLE.top + 0.002,
+    SHARPS.z
+  );
 
   // --------------------------------------------------------------- cadeira
   const chairMat = new THREE.MeshStandardMaterial({

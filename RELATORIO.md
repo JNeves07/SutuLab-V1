@@ -385,9 +385,9 @@ A qualidade automática usa `navigator.deviceMemory` e `hardwareConcurrency`. Se
 
 Na cena inicial do laboratório, em navegador Chromium no PC de desenvolvimento, com o preset médio:
 
-- **135,8 mil triângulos**, tanto no menu quanto durante a tentativa;
-- **271 a 272 chamadas de desenho**;
-- build de produção com **~679 kB de JS** (≈182 kB gzip), incluindo Three.js;
+- **143,7 mil triângulos**, tanto no menu quanto durante a tentativa;
+- **289 chamadas de desenho**;
+- build de produção com **683,41 kB de JS** (183,60 kB gzip), incluindo Three.js;
 - 12 testes automatizados executados em menos de 1 segundo.
 
 São valores de referência, não garantia para todos os hardwares.
@@ -436,6 +436,8 @@ Uma execução anterior, antes do ajuste das guias, obteve **978/1.000** com per
 Depois do upgrade visual, repeti o fluxo completo das 10 etapas pelo caminho de ações do app. O resultado se manteve em **1.000/1.000 · Ouro**, com 4 pontos, 4 nós, 0 erros críticos e 0 omissões. O console do navegador não registrou erros durante a execução.
 
 Na rodada de modelagem mais recente, repeti o fluxo das 10 etapas com painéis menores e câmera aproximada. A tentativa fechou com **4 pontos, 4 nós, 0 erros críticos** e pontuação de **977/1.000**, porque esse teste escolheu a primeira opção de cada pergunta clínica para percorrer o fluxo rápido. O objetivo era confirmar que as 10 etapas, os cliques no painel reduzido e a gravação da tentativa continuam funcionando, e isso se confirmou. Também medi zero sobreposição entre os rótulos da bandeja e 1,7% de pixels dourados na região do bordado do uniforme, contra 0,1% antes do ajuste da textura.
+
+A última rodada revisou a captura da pergunta “Qual a profundidade comprometida?”. Antes da correção, o recipiente amarelo de perfurocortantes cobria parte das alternativas e a borda esquerda do painel era cortada. Depois de reposicionar o painel, desativar `depthTest` na interface 3D e mover o recipiente para o canto direito/traseiro, a captura mostra as três alternativas legíveis e nenhuma sobreposição. Um clique real projetado na alternativa `opt:derme` mudou o painel para “Correto”, confirmando que o input continua funcionando. A bancada passou a ter leitura de inox escovado, com reflexos controlados, estrutura tubular, parafusos e gaveteiro metálicos, sem novos artefatos visíveis. Em desktop sem WebXR, o botão “VR NOT SUPPORTED” fica oculto. O console não registrou erros.
 
 ### 11.4 O que ainda precisa de validação externa
 

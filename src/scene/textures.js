@@ -853,3 +853,123 @@ export function makeEmbroideryTexture(anisotropy = 4) {
 
   return toTexture(canvas, { anisotropy });
 }
+
+/**
+ * Conjunto PBR para o tampo inox da bancada. Escovação direcional, micro-sulcos
+ * e variação de rugosidade dão leitura de metal escovado real sem custo de
+ * geometria — importante em WebXR standalone, onde triângulos são caros.
+ */
+export function makeCountertopSet(anisotropy = 4) {
+  const size = 512;
+  const rand = seeded(55123);
+  const color = makeCanvas(size, size);
+  const height = makeCanvas(size, size);
+  const rough = makeCanvas(size, size);
+
+  // Cor: aço inox claro com leve gradiente e marcas de uso.
+  const base = color.ctx.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, '#e4edf3');
+  base.addColorStop(0.45, '#d4e0e8');
+  base.addColorStop(1, '#c3d2dd');
+  color.ctx.fillStyle = base;
+  color.ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 26; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 30 + rand() * 110;
+    tiled(color.ctx, size, () => {
+      const g = color.ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, rand() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(86,110,128,0.035)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      color.ctx.fillStyle = g;
+      color.ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
+
+  // Escovação: linhas finas e contínuas ao longo do eixo X.
+  for (let i = 0; i < 900; i += 1) {
+    const y = rand() * size;
+    const light = rand() > 0.45;
+    color.ctx.strokeStyle = light
+      ? `rgba(255,255,255,${0.03 + rand() * 0.11})`
+      : `rgba(62,82,100,${0.02 + rand() * 0.07})`;
+    color.ctx.lineWidth = rand() > 0.92 ? 1.3 : 0.55;
+    color.ctx.beginPath();
+    color.ctx.moveTo(0, y);
+    color.ctx.lineTo(size, y + (rand() - 0.5) * 1.5);
+    color.ctx.stroke();
+  }
+
+  // Altura para normais: sulcos muito rasos (aço não tem relevo visível).
+  const hctx = height.ctx;
+  hctx.fillStyle = '#808080';
+  hctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 700; i += 1) {
+    const y = rand() * size;
+    hctx.strokeStyle = rand() > 0.5 ? 'rgba(150,150,150,0.4)' : 'rgba(96,96,96,0.4)';
+    hctx.lineWidth = 0.5 + rand() * 0.8;
+    hctx.beginPath();
+    hctx.moveTo(0, y);
+    hctx.lineTo(size, y);
+    hctx.stroke();
+  }
+
+  // Rugosidade: espelhada em microescala, com variação suave entre áreas.
+  const rctx = rough.ctx;
+  rctx.fillStyle = '#5e5e5e';
+  rctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 220; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 20 + rand() * 90;
+    tiled(rctx, size, () => {
+      const g = rctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, rand() > 0.5 ? 'rgba(190,190,190,0.16)' : 'rgba(40,40,40,0.14)');
+      g.addColorStop(1, 'rgba(94,94,94,0)');
+      rctx.fillStyle = g;
+      rctx.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
+
+  return {
+    map: toTexture(color.canvas, { repeat: [2, 1], anisotropy }),
+    normalMap: toTexture(heightToNormal(height.canvas, 0.35), { repeat: [2, 1], anisotropy, srgb: false }),
+    roughnessMap: toTexture(rough.canvas, { repeat: [2, 1], anisotropy, srgb: false }),
+  };
+}
+
+/** Etiqueta de risco biológico do recipiente de perfurocortantes. */
+export function makeSharpsLabelTexture(anisotropy = 4) {
+  const { canvas, ctx } = makeCanvas(512, 256);
+  ctx.fillStyle = '#f4d21f';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = '#1c1c1c';
+  ctx.fillRect(0, 0, 512, 46);
+  ctx.fillRect(0, 210, 512, 46);
+
+  ctx.fillStyle = '#1c1c1c';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 27px "Segoe UI", sans-serif';
+  ctx.fillText('RISCO BIOLÓGICO', 256, 24);
+
+  // Símbolo de advertência desenhado em vetor simples.
+  ctx.beginPath();
+  ctx.moveTo(256, 68);
+  ctx.lineTo(305, 152);
+  ctx.lineTo(207, 152);
+  ctx.closePath();
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = '#1c1c1c';
+  ctx.stroke();
+  ctx.font = '900 66px "Segoe UI", sans-serif';
+  ctx.fillText('!', 256, 124);
+
+  ctx.font = '800 33px "Segoe UI", sans-serif';
+  ctx.fillText('PERFUROCORTANTES', 256, 185);
+  ctx.font = '700 22px "Segoe UI", sans-serif';
+  ctx.fillText('NÃO REUTILIZAR', 256, 232);
+
+  return toTexture(canvas, { anisotropy });
+}

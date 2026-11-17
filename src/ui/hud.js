@@ -20,11 +20,13 @@ export class Hud {
       new THREE.MeshBasicMaterial({
         map: this.texture,
         transparent: true,
+        // HUD 3D: desenha por cima da cena, igual ao painel principal.
+        depthTest: false,
         depthWrite: false,
         toneMapped: false,
       })
     );
-    this.mesh.renderOrder = 18;
+    this.mesh.renderOrder = 28;
     this.group = new THREE.Group();
     this.group.add(this.mesh);
     this.state = null;

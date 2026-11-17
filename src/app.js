@@ -155,8 +155,10 @@ export class SkinSutApp {
 
   initBoards() {
     this.mainBoard = new Board({ width: 0.585, height: 0.378 });
-    this.mainBoard.group.position.set(-0.42, 1.07, -0.12);
-    this.mainBoard.group.rotation.set(-0.05, 0.47, 0);
+    // Recuado e centralizado: a borda esquerda não é cortada na câmera desktop
+    // e o painel continua à esquerda da ferida, sem cobrir a área de trabalho.
+    this.mainBoard.group.position.set(-0.3, 1.06, -0.2);
+    this.mainBoard.group.rotation.set(-0.05, 0.4, 0);
     this.scene.add(this.mainBoard.group);
     this.mainBoard.onAction = (id) => this.currentStep?.action?.(id);
     this.mainBoard.onGauge = (value) => {
@@ -354,6 +356,21 @@ export class SkinSutApp {
     const button = VRButton.createButton(this.renderer);
     button.id = 'vr-button';
     button.style.cssText += 'bottom:18px;left:18px;transform:none;position:fixed;z-index:60;';
+    // O botão do three.js muda de texto de forma assíncrona depois de consultar
+    // navigator.xr. Em desktop ele termina como "VR NOT SUPPORTED" com fundo
+    // claro, sobrepondo a base da bancada: esconde assim que esse estado aparece.
+    const hideWhenUnsupported = () => {
+      if (/not supported|unsupported/i.test(button.textContent ?? '')) {
+        button.style.display = 'none';
+        button.hidden = true;
+      }
+    };
+    hideWhenUnsupported();
+    new MutationObserver(hideWhenUnsupported).observe(button, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
     document.body.appendChild(button);
 
     this.renderer.xr.addEventListener('sessionstart', () => {
