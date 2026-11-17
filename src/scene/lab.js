@@ -30,7 +30,7 @@ function box(w, h, d, material, opts = {}) {
 }
 
 function rounded(w, h, d, radius, material, opts = {}) {
-  return mesh(new RoundedBoxGeometry(w, h, d, 3, radius), material, opts);
+  return mesh(new RoundedBoxGeometry(w, h, d, 4, radius), material, opts);
 }
 
 function cylinder(rTop, rBottom, h, segments, material, opts = {}) {
@@ -40,7 +40,7 @@ function cylinder(rTop, rBottom, h, segments, material, opts = {}) {
 function rodBetween(a, b, radius, material) {
   const dir = b.clone().sub(a);
   const length = dir.length();
-  const m = mesh(new THREE.CylinderGeometry(radius, radius, length, 12), material);
+  const m = mesh(new THREE.CylinderGeometry(radius, radius, length, 16), material);
   m.position.copy(a).add(b).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return m;

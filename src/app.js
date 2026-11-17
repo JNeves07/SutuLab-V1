@@ -154,8 +154,8 @@ export class SkinSutApp {
   }
 
   initBoards() {
-    this.mainBoard = new Board({ width: 0.68, height: 0.44 });
-    this.mainBoard.group.position.set(-0.52, 1.06, -0.03);
+    this.mainBoard = new Board({ width: 0.585, height: 0.378 });
+    this.mainBoard.group.position.set(-0.42, 1.07, -0.12);
     this.mainBoard.group.rotation.set(-0.05, 0.47, 0);
     this.scene.add(this.mainBoard.group);
     this.mainBoard.onAction = (id) => this.currentStep?.action?.(id);
@@ -166,8 +166,8 @@ export class SkinSutApp {
     // Alias usado pelos passos (gauges e leitura do painel principal).
     this.board = this.mainBoard;
 
-    this.hud = new Hud({ width: 0.46, height: 0.17 });
-    this.hud.group.position.set(0.5, 1.24, 0.03);
+    this.hud = new Hud({ width: 0.414, height: 0.153 });
+    this.hud.group.position.set(0.43, 1.22, 0.03);
     this.hud.group.rotation.set(0, -0.42, 0);
     this.scene.add(this.hud.group);
   }

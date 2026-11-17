@@ -44,18 +44,21 @@ function addOn(group, mesh, x = 0, y = 0, z = 0) {
 }
 
 function rounded(w, h, d, radius, material) {
-  return new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, radius), material);
+  return new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, radius), material);
 }
 
 function cylinder(radiusTop, radiusBottom, height, segments, material) {
   return new THREE.Mesh(
-    new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments),
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, height, Math.round(segments * 1.35)),
     material
   );
 }
 
 function torus(radius, tube, material, segments = 10, tubular = 28) {
-  return new THREE.Mesh(new THREE.TorusGeometry(radius, tube, segments, tubular), material);
+  return new THREE.Mesh(
+    new THREE.TorusGeometry(radius, tube, Math.round(segments * 1.25), Math.round(tubular * 1.35)),
+    material
+  );
 }
 
 /* ------------------------------------------------------------------ kit */
@@ -589,7 +592,7 @@ export class InstrumentTray {
           toneMapped: false,
         })
       );
-      label.position.set(0, 0.062, 0);
+      label.position.set(id === 'seringa' ? 0.01 : 0, 0.062, 0);
       label.renderOrder = 5;
       itemGroup.add(label);
 

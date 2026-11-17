@@ -147,6 +147,8 @@ A matriz completa, com os 9 domínios e todos os itens, está em `RELATORIO.md` 
 
 A cena usa apenas geometria procedural e texturas desenhadas em canvas, pensadas para PCs modestos. Os materiais são PBR e recebem um ambiente de sala gerado em memória (PMREM), o que dá reflexos coerentes ao aço, ao vidro e à pele sem baixar nenhum HDR.
 
+A mesa de treino fica próxima da câmera, com 1,42 x 0,78 m, para que a ferida e a bandeja fiquem legíveis na tela sem zoom. Ao fundo, a profissional de enfermagem usa uniforme cirúrgico azul-marinho com decote V, bolso com bordado dourado, touca com estrelas e máscara branca com pregas. Os modelos foram densificados na última rodada: a pele tem microrrelevo e bordas suaves, os instrumentos ganharam mais subdivisões e a agulha curva ficou mais fina.
+
 | Preset | Pixel ratio | Sombras | Shadow map | Uso sugerido |
 |---|---|---|---|---|
 | Baixa | 1,0 | desligadas | não se aplica | PC fraco / VR standalone |
@@ -156,7 +158,7 @@ A cena usa apenas geometria procedural e texturas desenhadas em canvas, pensadas
 - A qualidade **Automática** estima o perfil por memória e núcleos do processador.
 - Se a taxa ficar abaixo de ~32 FPS por alguns segundos, o app reduz automaticamente para **Baixa** e avisa no HUD.
 - O botão **Qualidade** no menu alterna entre os presets durante a execução.
-- Em medição local de referência, no preset médio: **77 mil a 84 mil triângulos** e **262 a 290 chamadas de desenho** na cena inicial. O orçamento que usei como teto foi de 120 mil triângulos e 300 chamadas, para manter margem em VR standalone.
+- Em medição local de referência, no preset médio: **135,8 mil triângulos** e **271 a 272 chamadas de desenho**, tanto no menu quanto durante a tentativa. O orçamento que usei como teto foi de 150 mil triângulos e 300 chamadas, para manter margem em VR standalone.
 
 ---
 
@@ -238,7 +240,7 @@ npm.cmd run build
 │   │   ├── skin.js         # modelo de pele, ferida, guias e pontos
 │   │   ├── instruments.js  # bandeja e instrumentos
 │   │   ├── needle.js       # agulha e animação de passagem
-│   │   ├── patient.js      # paciente e falas
+│   │   ├── patient.js      # profissional de enfermagem e falas
 │   │   ├── board.js        # painéis 3D interativos (canvas texture)
 │   │   └── textures.js     # texturas procedurais
 │   └── ui

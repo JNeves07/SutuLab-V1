@@ -740,3 +740,116 @@ export function makeFaceTexture() {
 
   return toTexture(canvas, { anisotropy: 2 });
 }
+
+/** Touca cirúrgica escura com estrelas douradas pequenas, como tecido estampado. */
+export function makeScrubCapTexture(anisotropy = 4) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#1b2733';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Trama discreta.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 512; i += 5) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 512);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(512, i);
+    ctx.stroke();
+  }
+
+  const rand = seeded(77123);
+  const star = (x, y, r, alpha) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = `rgba(214, 178, 96, ${alpha})`;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const radius = i % 2 === 0 ? r : r * 0.42;
+      const angle = (Math.PI / 5) * i - Math.PI / 2;
+      const px = Math.cos(angle) * radius;
+      const py = Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  for (let i = 0; i < 42; i += 1) {
+    star(rand() * 512, rand() * 512, 5 + rand() * 7, 0.55 + rand() * 0.35);
+  }
+
+  return toTexture(canvas, { anisotropy, repeat: [2, 1] });
+}
+
+/** Máscara cirúrgica branca com três pregas e arame no nariz. */
+export function makeMaskTexture(anisotropy = 4) {
+  const { canvas, ctx } = makeCanvas(512, 256);
+  const base = ctx.createLinearGradient(0, 0, 0, 256);
+  base.addColorStop(0, '#fbfdfe');
+  base.addColorStop(0.55, '#f2f6f9');
+  base.addColorStop(1, '#e6edf2');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Trama do não tecido.
+  const rand = seeded(90311);
+  for (let i = 0; i < 2600; i += 1) {
+    ctx.fillStyle = `rgba(160, 178, 190, ${0.03 + rand() * 0.05})`;
+    ctx.fillRect(rand() * 512, rand() * 256, 2, 2);
+  }
+
+  // Pregas horizontais com sombra e brilho.
+  for (const y of [96, 146, 196]) {
+    ctx.fillStyle = 'rgba(120, 142, 160, 0.35)';
+    ctx.fillRect(0, y, 512, 5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fillRect(0, y + 5, 512, 4);
+    ctx.fillStyle = 'rgba(120, 142, 160, 0.14)';
+    ctx.fillRect(0, y + 9, 512, 7);
+  }
+
+  // Arame maleável do nariz.
+  ctx.fillStyle = 'rgba(110, 132, 150, 0.25)';
+  ctx.fillRect(118, 34, 276, 8);
+
+  return toTexture(canvas, { anisotropy });
+}
+
+/** Bordado dourado do uniforme, com o nome e o cargo. */
+export function makeEmbroideryTexture(anisotropy = 4) {
+  // Proporção próxima à do retângulo do bordado (0,052 x 0,030 m), para que as
+  // letras não fiquem comprimidas quando vistas de perto.
+  const W = 512;
+  const H = 296;
+  const { canvas, ctx } = makeCanvas(W, H);
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const line = (text, y, size) => {
+    ctx.font = `700 ${size}px Georgia, "Times New Roman", serif`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(58, 42, 14, 0.55)';
+    ctx.strokeText(text, W / 2, y);
+    ctx.fillStyle = '#e6c273';
+    ctx.shadowColor = 'rgba(70, 50, 16, 0.5)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(text, W / 2, y);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+  };
+
+  line('Marina Passos', 112, 78);
+  line('Enfermeira', 214, 56);
+
+  return toTexture(canvas, { anisotropy });
+}

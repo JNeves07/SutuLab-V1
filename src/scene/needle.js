@@ -19,7 +19,7 @@ export class Needle {
     // Corpo curvo: 3/8 de círculo, ponta para baixo.
     const radius = 0.014;
     const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.00062, 8, 64, Math.PI * 0.75),
+      new THREE.TorusGeometry(radius, 0.00062, 10, 96, Math.PI * 0.75),
       metal
     );
     arc.rotation.z = -Math.PI / 2;
@@ -28,7 +28,7 @@ export class Needle {
     this.group.add(arc);
 
     // Ponta cortante, alinhada ao ponto de entrada.
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.00068, 0.0036, 8), metal);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.00068, 0.0036, 12), metal);
     tip.rotation.z = Math.PI;
     tip.position.y = 0.0018;
     this.group.add(tip);
@@ -37,7 +37,7 @@ export class Needle {
     const tangent = new THREE.Vector2(-Math.SQRT1_2, Math.SQRT1_2);
     const end = new THREE.Vector2(radius * Math.SQRT1_2, radius + radius * Math.SQRT1_2);
     const shankLength = 0.011;
-    const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.00052, 0.0006, shankLength, 8), metal);
+    const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.00052, 0.0006, shankLength, 12), metal);
     shank.position.set(
       end.x + tangent.x * shankLength / 2,
       end.y + tangent.y * shankLength / 2,
@@ -58,7 +58,7 @@ export class Needle {
       threadStart.clone().add(new THREE.Vector3(0.044, 0.012, 0.002)),
     ]);
     const thread = new THREE.Mesh(
-      new THREE.TubeGeometry(threadCurve, 24, 0.00034, 5, false),
+      new THREE.TubeGeometry(threadCurve, 36, 0.00034, 7, false),
       new THREE.MeshPhysicalMaterial({
         color: 0x2f4f8f,
         map: makeThreadTexture(),

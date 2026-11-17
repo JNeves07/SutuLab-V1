@@ -94,7 +94,7 @@ export class Skin {
 
       // Corpo da metade da pele, com cantos arredondados.
       const slab = new THREE.Mesh(
-        new RoundedBoxGeometry(PAD.width, thickness, slabDepth, 4, 0.0055),
+        new RoundedBoxGeometry(PAD.width, thickness, slabDepth, 6, 0.0055),
         bodyMaterial
       );
       slab.position.set(0, -thickness / 2, sign * (WOUND.lip + slabDepth / 2));
@@ -102,8 +102,24 @@ export class Skin {
       slab.receiveShadow = shadows;
       slabGroup.add(slab);
 
-      // Superfície superior com poros, veias e pelos.
-      const top = new THREE.Mesh(new THREE.PlaneGeometry(PAD.width, slabDepth, 1, 1), topMaterial);
+      // Superfície superior com microrrelevo, poros, veias e pelos.
+      const topGeo = new THREE.PlaneGeometry(PAD.width, slabDepth, 48, 32);
+      const topPos = topGeo.attributes.position;
+      for (let i = 0; i < topPos.count; i += 1) {
+        const u = topPos.getX(i);
+        const v = topPos.getY(i);
+        const edge = Math.min(slabDepth / 2 - Math.abs(v), PAD.width / 2 - Math.abs(u));
+        const fade = Math.min(1, edge / 0.012);
+        const relief =
+          (Math.sin(u * 420 + v * 260) * 0.5 + Math.sin(u * 170 - v * 380) * 0.5) *
+          0.00008 *
+          fade;
+        topPos.setZ(i, relief);
+      }
+      topPos.needsUpdate = true;
+      topGeo.computeVertexNormals();
+
+      const top = new THREE.Mesh(topGeo, topMaterial);
       top.rotation.x = -Math.PI / 2;
       top.position.set(0, 0.00055, sign * (WOUND.lip + slabDepth / 2));
       top.receiveShadow = shadows;
@@ -114,7 +130,7 @@ export class Skin {
 
       // Borda enrolada da ferida (eversão discreta).
       const edgePoints = [];
-      const segments = 22;
+      const segments = 34;
       for (let i = 0; i <= segments; i += 1) {
         const x = -WOUND.length / 2 - 0.0012 + (WOUND.length + 0.0024) * (i / segments);
         const wave = Math.sin(i * 1.7) * 0.00012;
@@ -122,7 +138,7 @@ export class Skin {
       }
       const edgeCurve = new THREE.CatmullRomCurve3(edgePoints);
       const rolled = new THREE.Mesh(
-        new THREE.TubeGeometry(edgeCurve, 40, 0.0011, 8, false),
+        new THREE.TubeGeometry(edgeCurve, 56, 0.0011, 10, false),
         edgeMaterial
       );
       rolled.castShadow = false;
@@ -130,7 +146,10 @@ export class Skin {
       slabGroup.add(rolled);
 
       // Parede interna da ferida, em camadas.
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(WOUND.length + 0.0016, wallHeight), wallMaterial);
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(WOUND.length + 0.0016, wallHeight, 32, 6),
+        wallMaterial
+      );
       wall.position.set(0, -wallHeight / 2 + 0.0002, sign * (WOUND.lip - 0.00035));
       if (sign > 0) wall.rotation.y = Math.PI;
       wall.receiveShadow = shadows;
@@ -163,7 +182,10 @@ export class Skin {
     }
 
     // Leito da ferida, mais raso que a espessura do modelo.
-    const bed = new THREE.Mesh(new THREE.PlaneGeometry(WOUND.length + 0.0015, WOUND.gap + 0.0035), bedMaterial);
+    const bed = new THREE.Mesh(
+      new THREE.PlaneGeometry(WOUND.length + 0.0015, WOUND.gap + 0.0035, 40, 10),
+      bedMaterial
+    );
     bed.rotation.x = -Math.PI / 2;
     bed.position.set(0, -wallHeight + 0.0002, 0);
     bed.receiveShadow = shadows;
@@ -172,7 +194,7 @@ export class Skin {
 
     // Base de apoio (fica embutida na mesa, serve de acabamento).
     const base = new THREE.Mesh(
-      new RoundedBoxGeometry(PAD.width + 0.01, 0.007, PAD.depth + 0.01, 2, 0.002),
+      new RoundedBoxGeometry(PAD.width + 0.01, 0.007, PAD.depth + 0.01, 3, 0.002),
       new THREE.MeshStandardMaterial({ color: 0xe8e1d5, roughness: 0.9 })
     );
     base.position.set(0, -thickness - 0.0035, 0);
@@ -334,7 +356,7 @@ export class Skin {
       new THREE.Vector3(xExit, 0.0011, zExit),
     ]);
 
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.00042, 6, false), threadMat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.00042, 8, false), threadMat);
     tube.castShadow = false;
     tube.receiveShadow = false;
     this.stitchGroup.add(tube);
@@ -356,7 +378,7 @@ export class Skin {
       this.stitchGroup.add(puncture);
 
       const rim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.00135, 0.00022, 6, 18),
+        new THREE.TorusGeometry(0.00135, 0.00022, 8, 24),
         new THREE.MeshStandardMaterial({ color: 0xb4705a, roughness: 0.5 })
       );
       rim.rotation.x = Math.PI / 2;
@@ -368,7 +390,7 @@ export class Skin {
     const knot = new THREE.Group();
     for (const [rot, scale] of [[0.3, 1], [1.5, 0.86]]) {
       const loop = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0015 * scale, 0.00034, 6, 18),
+        new THREE.TorusGeometry(0.0015 * scale, 0.00034, 8, 24),
         threadMat
       );
       loop.rotation.x = Math.PI / 2 + rot * 0.4;

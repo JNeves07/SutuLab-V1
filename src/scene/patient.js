@@ -1,17 +1,22 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PATIENT_POS } from './config.js';
-import { makeFaceTexture } from './textures.js';
+import {
+  makeEmbroideryTexture,
+  makeFaceTexture,
+  makeMaskTexture,
+  makeScrubCapTexture,
+} from './textures.js';
 
 const SKIN = 0xd9a37e;
-const SHIRT = 0x2f5d7c;
-const SHIRT_DARK = 0x24485f;
+const SCRUB = 0x22374d;
+const SCRUB_DARK = 0x16283a;
 const PANTS = 0x2b3644;
 
 /**
- * Paciente virtual com formas anatômicas arredondadas, respiração discreta e
- * balão de fala claro. O rosto usa um decalque curvo sobre a cabeça, o que
- * evita a aparência de adesivo plano.
+ * Profissional de enfermagem com uniforme cirúrgico, touca e máscara.
+ * O rosto usa um decalque curvo sobre a cabeça, a touca cobre o cabelo e a
+ * máscara se apoia no nariz com pregas desenhadas na textura. Tudo procedural.
  */
 export class Patient {
   constructor({ shadows = false } = {}) {
@@ -31,43 +36,72 @@ export class Patient {
       clearcoatRoughness: 0.8,
       envMapIntensity: 0.5,
     });
-    const shirtMat = new THREE.MeshStandardMaterial({
-      color: SHIRT,
-      roughness: 0.9,
-      metalness: 0,
-      envMapIntensity: 0.45,
-    });
-    const shirtDarkMat = new THREE.MeshStandardMaterial({
-      color: SHIRT_DARK,
+    const scrubMat = new THREE.MeshStandardMaterial({
+      color: SCRUB,
       roughness: 0.88,
       metalness: 0,
+      envMapIntensity: 0.35,
+    });
+    const scrubDarkMat = new THREE.MeshStandardMaterial({
+      color: SCRUB_DARK,
+      roughness: 0.9,
+      metalness: 0,
+      envMapIntensity: 0.3,
     });
     const pantsMat = new THREE.MeshStandardMaterial({ color: PANTS, roughness: 0.92, metalness: 0 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x2b221d, roughness: 0.94, metalness: 0 });
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0x22303c, roughness: 0.7, metalness: 0.05 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd8b25a,
+      roughness: 0.32,
+      metalness: 0.65,
+      envMapIntensity: 0.9,
+    });
 
     // Tronco: cápsula achatada, com caimento de malha cirúrgica.
-    this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.26, 8, 24), shirtMat);
+    this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.26, 10, 32), scrubMat);
     this.torso.scale.set(1.38, 1, 0.82);
     this.torso.position.set(0, 0.84, 0);
     this.torso.castShadow = shadows;
     this.torso.receiveShadow = shadows;
     this.group.add(this.torso);
 
-    // Gola em V.
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0075, 8, 28), shirtDarkMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.scale.set(1, 0.88, 1);
-    collar.position.set(0, 1.075, 0.004);
-    this.group.add(collar);
+    // Decote em V desenhado sobre a malha, acompanhando a curvatura do peito.
+    for (const sign of [-1, 1]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sign * 0.052, 1.064, 0.072),
+        new THREE.Vector3(sign * 0.03, 1.041, 0.086),
+        new THREE.Vector3(0, 1.012, 0.0975),
+      ]);
+      const trim = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 14, 0.0034, 7, false),
+        scrubDarkMat
+      );
+      this.group.add(trim);
+    }
 
-    // Pequeno bolso de peito, comum em scrub.
-    const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.05, 0.004, 2, 0.003), shirtDarkMat);
-    pocket.position.set(0.068, 0.9, 0.108);
+    // Bolso de peito e bordado do nome.
+    const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.058, 0.05, 0.005, 4, 0.003), scrubDarkMat);
+    pocket.position.set(0.062, 0.9, 0.1005);
     pocket.rotation.x = -0.06;
     this.group.add(pocket);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.047, 0.085, 16), skinMat);
+    const embroidery = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.058, 0.0335),
+      new THREE.MeshStandardMaterial({
+        map: makeEmbroideryTexture(4),
+        transparent: true,
+        roughness: 0.62,
+        metalness: 0.25,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    embroidery.position.set(0.062, 0.9, 0.1036);
+    embroidery.rotation.x = -0.06;
+    this.group.add(embroidery);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.047, 0.085, 24), skinMat);
     neck.position.set(0, 1.105, 0.002);
     neck.castShadow = shadows;
     this.group.add(neck);
@@ -76,7 +110,7 @@ export class Patient {
     this.headGroup.position.set(0, 1.215, 0.004);
     this.group.add(this.headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 40, 28), skinMat);
     head.scale.set(0.94, 1.05, 0.92);
     head.castShadow = shadows;
     head.receiveShadow = shadows;
@@ -84,7 +118,7 @@ export class Patient {
 
     // Decalque facial curvo, ajustado à curvatura do crânio.
     const face = new THREE.Mesh(
-      facePatch(0.113, 0.118, 0.0987, 0.1103, 0.0966),
+      curvedPatch(0.113, 0.118, 0.0987, 0.1103, 0.0966, 20),
       new THREE.MeshStandardMaterial({
         map: makeFaceTexture(),
         color: 0xffffff,
@@ -99,18 +133,54 @@ export class Patient {
     face.receiveShadow = shadows;
     this.headGroup.add(face);
 
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.012, 14, 10), skinMat);
-    nose.scale.set(0.72, 1, 0.85);
-    nose.position.set(0, -0.006, 0.1);
-    nose.castShadow = shadows;
-    this.headGroup.add(nose);
+    // Máscara cirúrgica com pregas, arame e alças.
+    const mask = new THREE.Mesh(
+      curvedPatch(0.142, 0.092, 0.1115, 0.112, 0.0985, 22),
+      new THREE.MeshStandardMaterial({
+        map: makeMaskTexture(4),
+        color: 0xffffff,
+        roughness: 0.84,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      })
+    );
+    mask.position.set(0, -0.026, 0.1008);
+    mask.castShadow = shadows;
+    this.headGroup.add(mask);
+
+    const maskNose = new THREE.Mesh(new THREE.SphereGeometry(0.017, 18, 14), new THREE.MeshStandardMaterial({
+      color: 0xf4f8fb,
+      roughness: 0.86,
+      metalness: 0,
+    }));
+    maskNose.scale.set(1, 0.78, 0.5);
+    maskNose.position.set(0, -0.012, 0.104);
+    this.headGroup.add(maskNose);
+
+    for (const sign of [-1, 1]) {
+      const loop = new THREE.Mesh(
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([
+            new THREE.Vector3(sign * 0.068, -0.024, 0.074),
+            new THREE.Vector3(sign * 0.092, -0.02, 0.05),
+            new THREE.Vector3(sign * 0.099, -0.006, 0.008),
+          ]),
+          12,
+          0.0018,
+          5,
+          false
+        ),
+        new THREE.MeshStandardMaterial({ color: 0xdde8ef, roughness: 0.9, metalness: 0 })
+      );
+      this.headGroup.add(loop);
+    }
 
     for (const x of [-0.094, 0.094]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), skinMat);
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.021, 18, 14), skinMat);
       ear.scale.set(0.42, 1, 0.72);
       ear.position.set(x, -0.003, 0);
       this.headGroup.add(ear);
-      const concha = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 8), new THREE.MeshStandardMaterial({
+      const concha = new THREE.Mesh(new THREE.SphereGeometry(0.01, 14, 10), new THREE.MeshStandardMaterial({
         color: 0xc08a6c,
         roughness: 0.75,
       }));
@@ -119,55 +189,71 @@ export class Patient {
       this.headGroup.add(concha);
     }
 
-    // Cabelo: coroa + nuca, deixando o rosto livre.
-    const crown = new THREE.Mesh(
-      new THREE.SphereGeometry(0.108, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.42),
-      hairMat
+    // Touca cirúrgica: calota na frente e aba que cobre a nuca.
+    const capMat = new THREE.MeshStandardMaterial({
+      map: makeScrubCapTexture(4),
+      color: 0xffffff,
+      roughness: 0.86,
+      metalness: 0,
+      envMapIntensity: 0.25,
+    });
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.114, 40, 22, 0, Math.PI * 2, 0, Math.PI * 0.45),
+      capMat
     );
-    crown.scale.set(0.98, 1.03, 0.98);
-    crown.position.y = 0.003;
-    crown.castShadow = shadows;
-    this.headGroup.add(crown);
+    cap.scale.set(0.98, 1.04, 0.98);
+    cap.position.set(0, 0.002, -0.002);
+    cap.castShadow = shadows;
+    this.headGroup.add(cap);
 
-    const backHair = new THREE.Mesh(
-      new THREE.SphereGeometry(
-        0.107,
-        28,
-        18,
-        Math.PI * 0.78,
-        Math.PI * 1.44,
-        Math.PI * 0.3,
-        Math.PI * 0.4
-      ),
-      hairMat
+    const capBack = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 40, 26, Math.PI, Math.PI, 0, Math.PI * 0.64),
+      capMat
     );
-    backHair.scale.set(0.99, 1.02, 0.99);
-    backHair.position.y = 0.002;
-    this.headGroup.add(backHair);
+    capBack.scale.set(0.99, 1.03, 1);
+    capBack.position.set(0, 0.002, -0.002);
+    capBack.castShadow = shadows;
+    this.headGroup.add(capBack);
+
+    const capBand = new THREE.Mesh(new THREE.TorusGeometry(0.1105, 0.0055, 10, 40), scrubDarkMat);
+    capBand.rotation.x = Math.PI / 2;
+    capBand.scale.set(0.99, 0.99, 1);
+    capBand.position.set(0, 0.026, -0.002);
+    this.headGroup.add(capBand);
+
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.0022, 20), goldMat);
+    pin.rotation.x = Math.PI / 2;
+    pin.position.set(0.072, 0.058, 0.076);
+    this.headGroup.add(pin);
 
     // Braços: manga curta, antebraço e mão com dedos.
     this.arms = [];
     for (const sign of [-1, 1]) {
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 6, 16), shirtMat);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 8, 24), scrubMat);
       upper.position.set(sign * 0.205, 0.895, -0.004);
       upper.rotation.z = sign * 0.12;
       upper.castShadow = shadows;
       this.group.add(upper);
       this.arms.push(upper);
 
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.047, 14, 10), skinMat);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.0535, 0.0535, 0.012, 24), scrubDarkMat);
+      cuff.position.set(sign * 0.211, 0.836, -0.003);
+      cuff.rotation.z = sign * 0.12;
+      this.group.add(cuff);
+
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.047, 20, 14), skinMat);
       elbow.position.set(sign * 0.225, 0.79, 0.004);
       elbow.castShadow = shadows;
       this.group.add(elbow);
 
-      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.039, 0.15, 6, 16), skinMat);
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.039, 0.15, 8, 20), skinMat);
       forearm.position.set(sign * 0.235, 0.7, 0.026);
       forearm.rotation.x = -0.22;
       forearm.rotation.z = sign * -0.04;
       forearm.castShadow = shadows;
       this.group.add(forearm);
 
-      const bracelet = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.014, 14), new THREE.MeshStandardMaterial({
+      const bracelet = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.014, 20), new THREE.MeshStandardMaterial({
         color: 0xe8f2f8,
         roughness: 0.6,
       }));
@@ -176,16 +262,16 @@ export class Patient {
       this.group.add(bracelet);
 
       const hand = new THREE.Group();
-      const palm = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.062, 0.02, 3, 0.009), skinMat);
+      const palm = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.062, 0.02, 4, 0.009), skinMat);
       palm.castShadow = shadows;
       hand.add(palm);
       for (let i = 0; i < 4; i += 1) {
-        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.026, 4, 8), skinMat);
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.026, 5, 10), skinMat);
         finger.position.set(-0.016 + i * 0.0105, -0.043, 0.002);
         finger.rotation.x = 0.2;
         hand.add(finger);
       }
-      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0062, 0.018, 4, 8), skinMat);
+      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0062, 0.018, 5, 10), skinMat);
       thumb.position.set(sign * -0.027, -0.014, 0.004);
       thumb.rotation.z = sign * 0.7;
       hand.add(thumb);
@@ -196,17 +282,17 @@ export class Patient {
 
     // Pernas e sapatos, com volume arredondado.
     for (const sign of [-1, 1]) {
-      const thigh = new THREE.Mesh(new RoundedBoxGeometry(0.135, 0.2, 0.18, 3, 0.045), pantsMat);
+      const thigh = new THREE.Mesh(new RoundedBoxGeometry(0.135, 0.2, 0.18, 4, 0.045), pantsMat);
       thigh.position.set(sign * 0.1, 0.47, 0.08);
       thigh.castShadow = shadows;
       this.group.add(thigh);
 
-      const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.26, 6, 14), pantsMat);
+      const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.26, 8, 18), pantsMat);
       calf.position.set(sign * 0.1, 0.24, 0.17);
       calf.castShadow = shadows;
       this.group.add(calf);
 
-      const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.07, 0.23, 3, 0.03), shoeMat);
+      const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.07, 0.23, 4, 0.03), shoeMat);
       shoe.position.set(sign * 0.1, 0.038, 0.22);
       shoe.castShadow = shadows;
       this.group.add(shoe);
@@ -321,9 +407,9 @@ export class Patient {
 
 /**
  * Plano moldado sobre um elipsoide. O centro fica no plano z=0 e as bordas
- * recuam acompanhando o crânio, o que mantém o rosto colado à cabeça.
+ * recuam acompanhando o crânio, o que mantém o rosto e a máscara colados.
  */
-function facePatch(width, height, rx, ry, rz, segments = 14) {
+function curvedPatch(width, height, rx, ry, rz, segments = 18) {
   const geometry = new THREE.PlaneGeometry(width, height, segments, segments);
   const position = geometry.attributes.position;
   for (let i = 0; i < position.count; i += 1) {

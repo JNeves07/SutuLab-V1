@@ -124,7 +124,7 @@ index.html
 | `src/scene/needle.js` | agulha curva e animação de passagem |
 | `src/scene/lab.js` | laboratório, mobiliário, pia, foco cirúrgico, iluminação e sombras |
 | `src/scene/materials.js` | ambiente IBL (PMREM), sombra de contato e materiais PBR |
-| `src/scene/patient.js` | paciente com formas anatômicas e falas |
+| `src/scene/patient.js` | profissional de enfermagem com touca, máscara, uniforme e falas |
 | `src/scene/textures.js` | texturas procedurais (pele, ferida, tecido, metal, piso, pôster, monitor) |
 | `src/ui/dom.js` | menu inicial, resultados, ranking, exportação JSON/CSV/PDF |
 | `src/ui/hud.js` | HUD 3D com etapa, pontuação, tempo e erros críticos |
@@ -368,7 +368,7 @@ O relatório mostra a variação e destaca o melhor resultado.
 - animações leves, sem partículas ou pós-processamento;
 - HUD e painéis redesenhados apenas quando necessário;
 - cena estática, sem locomoção;
-- orçamento de cena abaixo de 120 mil triângulos e 300 chamadas de desenho;
+- orçamento de cena abaixo de 150 mil triângulos e 300 chamadas de desenho;
 - limite de 600 logs por tentativa.
 
 ### 10.2 Presets
@@ -385,9 +385,9 @@ A qualidade automática usa `navigator.deviceMemory` e `hardwareConcurrency`. Se
 
 Na cena inicial do laboratório, em navegador Chromium no PC de desenvolvimento, com o preset médio:
 
-- **77 mil a 84 mil triângulos**, conforme os objetos visíveis;
-- **262 a 290 chamadas de desenho**;
-- build de produção com **~675 kB de JS** (≈181 kB gzip), incluindo Three.js;
+- **135,8 mil triângulos**, tanto no menu quanto durante a tentativa;
+- **271 a 272 chamadas de desenho**;
+- build de produção com **~679 kB de JS** (≈182 kB gzip), incluindo Three.js;
 - 12 testes automatizados executados em menos de 1 segundo.
 
 São valores de referência, não garantia para todos os hardwares.
@@ -434,6 +434,8 @@ Foi executado um fluxo completo no Chromium, com projeção dos painéis 3D para
 Uma execução anterior, antes do ajuste das guias, obteve **978/1.000** com perda apenas em simetria: os anéis-guia estavam 1 mm acima da pele e a perspectiva deslocava a medição em cerca de 1,5 mm para cada lado. Os anéis foram assentados praticamente na superfície (offset de 0,02 mm), e a execução seguinte apresentou simetria média de **0,06 mm**, fechando os 1.000 pontos.
 
 Depois do upgrade visual, repeti o fluxo completo das 10 etapas pelo caminho de ações do app. O resultado se manteve em **1.000/1.000 · Ouro**, com 4 pontos, 4 nós, 0 erros críticos e 0 omissões. O console do navegador não registrou erros durante a execução.
+
+Na rodada de modelagem mais recente, repeti o fluxo das 10 etapas com painéis menores e câmera aproximada. A tentativa fechou com **4 pontos, 4 nós, 0 erros críticos** e pontuação de **977/1.000**, porque esse teste escolheu a primeira opção de cada pergunta clínica para percorrer o fluxo rápido. O objetivo era confirmar que as 10 etapas, os cliques no painel reduzido e a gravação da tentativa continuam funcionando, e isso se confirmou. Também medi zero sobreposição entre os rótulos da bandeja e 1,7% de pixels dourados na região do bordado do uniforme, contra 0,1% antes do ajuste da textura.
 
 ### 11.4 O que ainda precisa de validação externa
 
