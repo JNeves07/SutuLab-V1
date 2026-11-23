@@ -11,6 +11,7 @@ A capacidade de armazenamento (128 GB ou 256 GB) não influencia este projeto: t
 - **Qualidade standalone**: em Quest/Pico/Android detectado pelo `userAgent`, a sessão entra em `baixo`, com sombras desligadas.
 - **Desempenho**: `framebufferScaleFactor = 0.85` e `foveation = 0.6`. O centro continua nítido para ler as alternativas; as bordas renderizam com menos custo.
 - **Leitura no headset**: painel 3D 1,35× e HUD 1,25×, reposicionados mais perto do centro do campo visual.
+- **Bancada aproximada**: o campo cirúrgico está a 17 cm do centro da mesa e o usuário VR fica a 82 cm dele, alcance confortável para o Touch Plus. A bandeja e todos os instrumentos foram ampliados em 28% para facilitar a visualização com as lentes Fresnel.
 - **Raio do Touch Plus**: linha de apontamento com cor por mão e ponto de impacto no alvo antes do clique.
 - **Instrumentos 6DOF**: o botão de pegada (squeeze) pega/solta a agulha na mão direita e a pinça na esquerda, desde que o controle esteja perto da bandeja.
 - **Sutura com as mãos**: o gatilho confirma entrada, ângulo, profundidade, saída e nó. O cursor muda para verde no lado de entrada e azul no lado de saída. Há retorno háptico em cada confirmação.

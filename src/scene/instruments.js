@@ -521,6 +521,7 @@ export class InstrumentTray {
     this.group = new THREE.Group();
     this.group.name = 'instrument-tray';
     this.group.position.set(TRAY.x, TABLE.top, TRAY.z);
+    this.group.scale.setScalar(TRAY.scale ?? 1);
     this.items = new Map();
     this.enabled = false;
     this.onSelect = null;

@@ -2,21 +2,31 @@ import * as THREE from 'three';
 
 /** Dimensões do cenário (metros). */
 export const TABLE = { top: 0.78, width: 1.42, depth: 0.78, z: 0.02 };
-export const PAD = { width: 0.26, depth: 0.18, thickness: 0.035, z: 0.07 };
+// O campo cirúrgico foi trazido 10 cm para perto do usuário e ampliado: no
+// Quest 3S a ponta do controle alcança a ferida sem esticar o braço.
+export const PAD = { width: 0.29, depth: 0.20, thickness: 0.035, z: 0.17 };
 export const WOUND = { length: 0.065, gap: 0.008, lip: 0.004 };
 export const PAD_TOP = TABLE.top + PAD.thickness;
 export const PAD_ORIGIN = new THREE.Vector3(0, TABLE.top + PAD.thickness / 2, PAD.z);
 
-export const TRAY = { x: 0.4, z: 0.02, width: 0.3, depth: 0.24, y: TABLE.top + 0.012 };
+// Bandeja maior e mais próxima: instrumentos e etiquetas ficam legíveis no VR.
+export const TRAY = {
+  x: 0.39,
+  z: 0.14,
+  width: 0.3,
+  depth: 0.24,
+  y: TABLE.top + 0.012,
+  scale: 1.28,
+};
 
-export const PATIENT_POS = new THREE.Vector3(0.06, 0, -0.62);
+export const PATIENT_POS = new THREE.Vector3(0.06, 0, -0.54);
 
 export const DESKTOP_CAMERA = {
   position: new THREE.Vector3(0, 1.32, 0.9),
-  target: new THREE.Vector3(0, 0.92, 0.03),
+  target: new THREE.Vector3(0, 0.92, 0.11),
 };
 
-export const XR_PLAYER = { position: new THREE.Vector3(0, 0, 0.95), lookAt: new THREE.Vector3(0, 1.0, 0.02) };
+export const XR_PLAYER = { position: new THREE.Vector3(0, 0, 0.82), lookAt: new THREE.Vector3(0, 1.0, 0.12) };
 
 /**
  * Ajustes para headsets standalone (Quest 3S, Quest 3, Quest 2 etc.).
@@ -34,7 +44,7 @@ export const XR_SETTINGS = {
   rayLength: 1.4,
   cursorRadius: 0.006,
   board: {
-    position: new THREE.Vector3(-0.28, 1.18, -0.42),
+    position: new THREE.Vector3(-0.28, 1.16, -0.30),
     rotation: new THREE.Euler(-0.06, 0.3, 0),
     scale: 1.35,
   },

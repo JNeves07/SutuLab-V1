@@ -385,9 +385,9 @@ A qualidade automática usa `navigator.deviceMemory` e `hardwareConcurrency`. Se
 
 Na cena inicial do laboratório, em navegador Chromium no PC de desenvolvimento, com o preset médio:
 
-- **143,7 mil triângulos** e **289 chamadas de desenho** na cena inicial;
+- **144,8 mil triângulos** e **290 chamadas de desenho** na cena inicial;
 - **148,8 mil triângulos** e **302 chamadas de desenho** com os quatro pontos de sutura já realizados (as geometrias de cada ponto foram fundidas para conter o custo no Quest 3S);
-- build de produção com **702,12 kB de JS** (188,88 kB gzip), incluindo Three.js;
+- build de produção com **702,16 kB de JS** (188,90 kB gzip), incluindo Three.js;
 - 12 testes automatizados executados em menos de 1 segundo.
 
 São valores de referência, não garantia para todos os hardwares.
