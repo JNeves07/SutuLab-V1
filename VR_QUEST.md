@@ -12,7 +12,8 @@ A capacidade de armazenamento (128 GB ou 256 GB) não influencia este projeto: t
 - **Desempenho**: `framebufferScaleFactor = 0.85` e `foveation = 0.6`. O centro continua nítido para ler as alternativas; as bordas renderizam com menos custo.
 - **Leitura no headset**: painel 3D 1,35× e HUD 1,25×, reposicionados mais perto do centro do campo visual.
 - **Raio do Touch Plus**: linha de apontamento com cor por mão e ponto de impacto no alvo antes do clique.
-- **Gatilho**: `selectstart` / `selectend` do WebXR. O botão de pegada (squeeze) não é usado nesta versão.
+- **Instrumentos 6DOF**: o botão de pegada (squeeze) pega/solta a agulha na mão direita e a pinça na esquerda, desde que o controle esteja perto da bandeja.
+- **Sutura com as mãos**: o gatilho confirma entrada, ângulo, profundidade, saída e nó. O cursor muda para verde no lado de entrada e azul no lado de saída. Há retorno háptico em cada confirmação.
 - **Referência espacial**: `local-floor`, para a bancada ficar na altura correta em relação ao piso.
 - **Compatibilidade**: se usar Quest Link e abrir o site no Chrome/Edge do PC, o app continua no perfil desktop/Link.
 
@@ -36,7 +37,7 @@ Assim o óculos acessa `localhost` do PC, que o navegador trata como contexto se
 
 5. No **Meta Quest Browser** do headset, abra `http://localhost:5173`.
 6. Toque em **ENTER VR**. O simulador inicia automaticamente e a interface DOM desaparece.
-7. Aponte com qualquer controle e pressione o gatilho para responder ou manipular os instrumentos.
+7. Aponte com qualquer controle e pressione o gatilho para responder. Na etapa de sutura, aproxime a mão direita da bandeja e use o botão de pegada para segurar o porta-agulhas; a esquerda pega a pinça. Encoste a ponta da agulha na guia verde e aperte o gatilho para a entrada, aponte a agulha para baixo para medir o ângulo, desça alguns mm para a profundidade e leve à guia azul para a saída. Nos nós, puxe o fio com a pinça até a tensão desejada e confirme com o gatilho.
 
 Para encerrar o redirecionamento:
 
@@ -73,6 +74,6 @@ npm.cmd run preview
 
 ## Limitações atuais
 
-- Não há rastreamento de mãos na V1: o input é por raio dos controles.
+- Não há rastreamento de mãos na V1: o input é por raio dos controles e pela posição/orientação 6DOF dos Touch Plus.
 - Não há locomoção nem teleporte: a bancada é estática, o que evita desconforto.
 - O caminho WebXR foi implementado e validado em código/build, mas ainda não foi testado fisicamente neste Quest 3S.

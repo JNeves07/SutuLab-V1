@@ -40,6 +40,8 @@ const tensionLabel = (tension) => {
 export function createSteps(app) {
   const plan = CASE.plan;
   const total = plan.stitchCount;
+  const isVR = () => app.inputMode === 'vr' && app.renderer.xr.isPresenting;
+  const vrNote = (desktop, vr) => (isVR() ? vr : desktop);
 
   const steps = [];
 
@@ -692,6 +694,7 @@ export function createSteps(app) {
       this.angle = 70;
       this.depth = 3;
       this.phase = 'intro';
+      this.vr = isVR();
       app.attemptStitches = this.stitches;
       app.skin.setGuides(true);
       app.skin.setEnabled(false);
@@ -738,12 +741,14 @@ export function createSteps(app) {
       if (id === 'angle-ok') {
         this.angle = Number(app.board.gaugeValue ?? this.angle);
         this.phase = 'depth';
+        app.vrSurgery?.setPhase?.(this.phase);
         this.depthPrompt();
         return;
       }
       if (id === 'depth-ok') {
         this.depth = Number(app.board.gaugeValue ?? this.depth);
         this.phase = 'exit';
+        app.vrSurgery?.setPhase?.(this.phase);
         app.needle.setGuide(this.needleWorld(this.entry.local), this.angle);
         this.exitPrompt();
         return;
@@ -778,11 +783,20 @@ export function createSteps(app) {
       app.needle.hide();
       app.setBoard(
         content(7, `Ponto ${this.index + 1} de ${total} · entrada`, {
-          body: ['Clique no ponto de ENTRADA, no lado mais próximo de você, a cerca de 5 mm da borda.'],
-          note: 'Guia verde = entrada · guia azul = saída.',
+          body: [vrNote(
+            'Clique no ponto de ENTRADA, no lado mais próximo de você, a cerca de 5 mm da borda.',
+            'Aponte a agulha ao ponto de ENTRADA (lado mais próximo, ~5 mm da borda) e pressione o gatilho.'
+          )],
+          note: vrNote(
+            'Guia verde = entrada · guia azul = saída.',
+            'Segure a agulha com o botão de pegada. Guia verde = entrada · azul = saída.'
+          ),
         })
       );
-      app.setHint(`Ponto ${this.index + 1}: escolha a entrada (5 mm da borda).`);
+      app.setHint(vrNote(
+        `Ponto ${this.index + 1}: escolha a entrada (5 mm da borda).`,
+        `Ponto ${this.index + 1}: encoste a ponta da agulha na guia verde e aperte o gatilho.`
+      ));
     },
     onSkin(measure) {
       if (this.phase === 'entry') {
@@ -795,9 +809,13 @@ export function createSteps(app) {
         app.skin.setEnabled(false);
         app.needle.setGuide(this.needleWorld(measure.local), this.angle);
         app.sound.click();
+        app.vrSurgery?.setPhase?.(this.phase);
         app.setBoard(
           content(7, `Ponto ${this.index + 1} · ângulo`, {
-            body: ['Ajuste o ângulo de entrada. A agulha deve penetrar a aproximadamente 90° em relação à superfície.'],
+            body: [vrNote(
+              'Ajuste o ângulo de entrada. A agulha deve penetrar a aproximadamente 90° em relação à superfície.',
+              'Posicione a pinça na mão esquerda e pressione o gatilho para medir o ângulo da agulha.'
+            )],
             gauge: {
               id: 'angle',
               label: 'Ângulo de entrada',
@@ -809,7 +827,7 @@ export function createSteps(app) {
               format: (v) => `${Math.round(v)}°`,
             },
             buttons: [{ id: 'angle-ok', label: 'Definir profundidade', kind: 'primary' }],
-            note: 'Faixa ideal: 80° a 100°.',
+            note: vrNote('Faixa ideal: 80° a 100°.', 'Aponte a agulha para baixo (90°). Gatilho da pinça mede o ângulo.'),
           })
         );
         return;
@@ -820,13 +838,17 @@ export function createSteps(app) {
           return;
         }
         this.exitPoint = measure;
+        app.vrSurgery?.setPhase?.('passing');
         this.passNeedle();
       }
     },
     depthPrompt() {
       app.setBoard(
         content(7, `Ponto ${this.index + 1} · profundidade`, {
-          body: ['Ajuste a profundidade da passagem. O ideal é abranger derme e subcutâneo superficial.'],
+          body: [vrNote(
+            'Ajuste a profundidade da passagem. O ideal é abranger derme e subcutâneo superficial.',
+            'Abaixe a ponta da agulha alguns mm abaixo da pele e pressione o gatilho para medir.',
+          )],
           gauge: {
             id: 'depth',
             label: 'Profundidade',
@@ -838,7 +860,7 @@ export function createSteps(app) {
             format: (v) => `${Number(v).toFixed(1)} mm`,
           },
           buttons: [{ id: 'depth-ok', label: 'Confirmar e escolher saída', kind: 'primary' }],
-          note: 'Faixa ideal: 4 a 6 mm.',
+          note: vrNote('Faixa ideal: 4 a 6 mm.', 'Ideal: 4 a 6 mm. Não afaste a agulha do ponto de entrada.'),
         })
       );
     },
@@ -846,11 +868,17 @@ export function createSteps(app) {
       app.skin.setEnabled(true);
       app.setBoard(
         content(7, `Ponto ${this.index + 1} · saída`, {
-          body: ['Clique no ponto de SAÍDA, no lado oposto, mantendo distância simétrica da borda.'],
-          note: 'Ângulo e profundidade já definidos. Falta a saída.',
+          body: [vrNote(
+            'Clique no ponto de SAÍDA, no lado oposto, mantendo distância simétrica da borda.',
+            'Leve a agulha ao ponto de SAÍDA (guia azul) e pressione o gatilho para atravessar a pele.'
+          )],
+          note: vrNote('Ângulo e profundidade já definidos. Falta a saída.', 'Mantenha a simetria em relação à borda da ferida.'),
         })
       );
-      app.setHint(`Ponto ${this.index + 1}: escolha a saída simétrica.`);
+      app.setHint(vrNote(
+        `Ponto ${this.index + 1}: escolha a saída simétrica.`,
+        `Ponto ${this.index + 1}: leve a agulha à guia azul e aperte o gatilho.`
+      ));
     },
     async passNeedle() {
       this.phase = 'passing';
@@ -905,7 +933,10 @@ export function createSteps(app) {
             label: last ? 'Concluir os pontos' : 'Próximo ponto',
             kind: 'primary',
           }],
-          note: last ? 'Todos os pontos posicionados. Falta confeccionar os nós.' : 'Mantenha o mesmo padrão de distância e simetria.',
+          note: vrNote(
+            last ? 'Todos os pontos posicionados. Falta confeccionar os nós.' : 'Mantenha o mesmo padrão de distância e simetria.',
+            last ? 'Todos os pontos posicionados. Agora uso a pinça nos nós.' : 'Mantenha o mesmo padrão de distância e simetria.'
+          ),
         })
       );
       app.setHint(`Ponto ${this.index + 1} concluído.`);
@@ -960,7 +991,11 @@ export function createSteps(app) {
       this.acc = 0;
       app.needle.hide();
       app.skin.setEnabled(false);
-      app.setHint('Clique quando o marcador estiver na faixa verde.');
+      app.setHint(vrNote(
+        'Clique quando o marcador estiver na faixa verde.',
+        'Pince o fio e puxe com a pinça até a tensão ideal; o gatilho confirma cada nó.'
+      ));
+      this.vr = isVR();
       this.renderRound();
     },
     exit() {
@@ -975,7 +1010,10 @@ export function createSteps(app) {
       this.value = 0.5;
       app.setBoard(
         content(8, `Nó ${this.round + 1} de ${total}`, {
-          body: ['Aplique o nó triplo quando o marcador de tensão estiver na faixa verde.'],
+          body: [vrNote(
+            'Aplique o nó triplo quando o marcador de tensão estiver na faixa verde.',
+            'Com a pinça na mão, puxe o fio e aperte o gatilho para aplicar o nó triplo.'
+          )],
           gauge: {
             id: 'tension',
             label: 'Tensão do nó',
@@ -987,7 +1025,10 @@ export function createSteps(app) {
             format: (v) => `${Math.round(v * 100)}%`,
           },
           buttons: [{ id: 'no', label: 'Aplicar nó triplo', kind: 'primary' }],
-          note: `Ponto ${this.round + 1} de ${total} · tensão excessiva causa isquemia.`,
+          note: vrNote(
+            `Ponto ${this.round + 1} de ${total} · tensão excessiva causa isquemia.`,
+            `Ponto ${this.round + 1} de ${total} · puxe devagar: tensão excessiva causa isquemia.`
+          ),
         })
       );
       this.phase = 'run';
@@ -1010,6 +1051,7 @@ export function createSteps(app) {
       if (id === 'no') {
         const tension = Number(app.board.gaugeValue ?? this.value);
         this.tensions.push(tension);
+        app.vrSurgery?.setPhase?.('knot');
         app.skin.setClosure((this.round + 1) / total);
         app.sound.ok();
         app.logEvent('knot', `tensão ${tension.toFixed(2)}`);

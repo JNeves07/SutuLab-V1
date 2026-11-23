@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAD, PAD_TOP, WOUND, plannedStitchPositions } from './config.js';
 import {
   makePunctureTexture,
@@ -356,58 +357,63 @@ export class Skin {
       new THREE.Vector3(xExit, 0.0011, zExit),
     ]);
 
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.00042, 8, false), threadMat);
-    tube.castShadow = false;
-    tube.receiveShadow = false;
-    this.stitchGroup.add(tube);
+    // Geometrias com o mesmo material são fundidas para reduzir draw calls no
+    // Quest 3S: cada ponto vira três objetos (fio, orifícios e bordas).
+    const threadParts = [new THREE.TubeGeometry(curve, 36, 0.00042, 6, false)];
+    const punctureParts = [];
+    const rimParts = [];
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
 
-    // Orifícios: marca escura central com halo de pele comprimida.
     for (const [x, z] of [[xEntry, zEntry], [xExit, zExit]]) {
-      const puncture = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0042, 0.0042),
-        new THREE.MeshBasicMaterial({
-          map: this.punctureTexture,
-          transparent: true,
-          depthWrite: false,
-          toneMapped: false,
-        })
-      );
-      puncture.rotation.x = -Math.PI / 2;
-      puncture.position.set(x, 0.00105, z);
-      puncture.renderOrder = 3;
-      this.stitchGroup.add(puncture);
+      const puncture = new THREE.PlaneGeometry(0.0042, 0.0042);
+      quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      matrix.compose(new THREE.Vector3(x, 0.00105, z), quaternion, new THREE.Vector3(1, 1, 1));
+      puncture.applyMatrix4(matrix);
+      punctureParts.push(puncture);
 
-      const rim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.00135, 0.00022, 8, 24),
-        new THREE.MeshStandardMaterial({ color: 0xb4705a, roughness: 0.5 })
-      );
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(x, 0.0011, z);
-      this.stitchGroup.add(rim);
+      const rim = new THREE.TorusGeometry(0.00135, 0.00022, 6, 16);
+      quaternion.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+      matrix.compose(new THREE.Vector3(x, 0.0011, z), quaternion, new THREE.Vector3(1, 1, 1));
+      rim.applyMatrix4(matrix);
+      rimParts.push(rim);
     }
 
-    // Nó: duas laçadas e duas pontas curtas.
-    const knot = new THREE.Group();
-    for (const [rot, scale] of [[0.3, 1], [1.5, 0.86]]) {
-      const loop = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0015 * scale, 0.00034, 8, 24),
-        threadMat
-      );
-      loop.rotation.x = Math.PI / 2 + rot * 0.4;
-      loop.rotation.z = rot;
-      loop.position.y = 0.0014 + rot * 0.0003;
-      knot.add(loop);
-    }
     const tailCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.0014, 0),
-      new THREE.Vector3(0.0025, 0.0022, 0.0012),
-      new THREE.Vector3(0.0055, 0.0012, 0.0018),
+      new THREE.Vector3(xEntry, 0.0014, zEntry),
+      new THREE.Vector3(xEntry + 0.0025, 0.0022, zEntry + 0.0012),
+      new THREE.Vector3(xEntry + 0.0055, 0.0012, zEntry + 0.0018),
     ]);
-    knot.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.00032, 4, false), threadMat));
-    knot.position.set(xEntry, 0, zEntry);
-    this.stitchGroup.add(knot);
+    threadParts.push(new THREE.TubeGeometry(tailCurve, 8, 0.00032, 4, false));
 
-    this.stitches.push({ tube, tension });
+    for (const [rot, scale] of [[0.3, 1], [1.5, 0.86]]) {
+      const loop = new THREE.TorusGeometry(0.0015 * scale, 0.00034, 6, 16);
+      quaternion.setFromEuler(new THREE.Euler(Math.PI / 2 + rot * 0.4, 0, rot));
+      matrix.compose(
+        new THREE.Vector3(xEntry, 0.0014 + rot * 0.0003, zEntry),
+        quaternion,
+        new THREE.Vector3(1, 1, 1)
+      );
+      loop.applyMatrix4(matrix);
+      threadParts.push(loop);
+    }
+
+    const threadMesh = new THREE.Mesh(mergeGeometries(threadParts), threadMat);
+    const punctures = new THREE.Mesh(mergeGeometries(punctureParts), new THREE.MeshBasicMaterial({
+      map: this.punctureTexture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }));
+    punctures.renderOrder = 3;
+    const rims = new THREE.Mesh(mergeGeometries(rimParts), new THREE.MeshStandardMaterial({
+      color: 0xb4705a,
+      roughness: 0.5,
+    }));
+    this.stitchGroup.add(threadMesh, punctures, rims);
+    for (const geometry of [...threadParts, ...punctureParts, ...rimParts]) geometry.dispose();
+
+    this.stitches.push({ tube: threadMesh, tension });
   }
 
   reset() {

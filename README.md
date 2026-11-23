@@ -49,7 +49,7 @@ Abra o endereço mostrado no terminal (normalmente `http://localhost:5173`).
 
 ### No Meta Quest 3S
 
-Siga o guia **[VR_QUEST.md](VR_QUEST.md)**. O headset precisa de contexto seguro: use `adb reverse tcp:5173 tcp:5173` e abra `http://localhost:5173` no Meta Quest Browser, ou publique `dist/` em HTTPS. Os controles Touch Plus sem anel funcionam pelo raio padrão do WebXR.
+Siga o guia **[VR_QUEST.md](VR_QUEST.md)**. O headset precisa de contexto seguro: use `adb reverse tcp:5173 tcp:5173` e abra `http://localhost:5173` no Meta Quest Browser, ou publique `dist/` em HTTPS. Os controles Touch Plus sem anel funcionam pelo raio padrão do WebXR. Na sutura, use o botão de pegada para segurar o porta-agulhas e a pinça e o gatilho para confirmar entrada, ângulo, profundidade, saída e tensão dos nós.
 
 > No PowerShell desta máquina, use `npm.cmd` (e não `npm.ps1`) caso a política de execução bloqueie scripts.
 

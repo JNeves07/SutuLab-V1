@@ -385,9 +385,9 @@ A qualidade automática usa `navigator.deviceMemory` e `hardwareConcurrency`. Se
 
 Na cena inicial do laboratório, em navegador Chromium no PC de desenvolvimento, com o preset médio:
 
-- **143,7 mil triângulos**, tanto no menu quanto durante a tentativa;
-- **289 chamadas de desenho**;
-- build de produção com **686,85 kB de JS** (184,59 kB gzip), incluindo Three.js;
+- **143,7 mil triângulos** e **289 chamadas de desenho** na cena inicial;
+- **148,8 mil triângulos** e **302 chamadas de desenho** com os quatro pontos de sutura já realizados (as geometrias de cada ponto foram fundidas para conter o custo no Quest 3S);
+- build de produção com **702,12 kB de JS** (188,88 kB gzip), incluindo Three.js;
 - 12 testes automatizados executados em menos de 1 segundo.
 
 São valores de referência, não garantia para todos os hardwares.
@@ -441,7 +441,7 @@ A última rodada revisou a captura da pergunta “Qual a profundidade comprometi
 
 ### 11.4 O que ainda precisa de validação externa
 
-- **Teste em óculos físico** (Quest 3S, Quest 3, Quest 2 ou equivalente). O caminho WebXR está implementado e a rodada Quest 3S ajustou perfil standalone, foveation, escala de framebuffer, layout do painel e raio dos Touch Plus, mas ainda não foi executado em headset neste ambiente. O procedimento está em `VR_QUEST.md`.
+- **Teste em óculos físico** (Quest 3S, Quest 3, Quest 2 ou equivalente). O caminho WebXR está implementado; a rodada Quest 3S ajustou perfil standalone, foveation, escala de framebuffer e layout do painel, e a rodada seguinte adicionou instrumentos 6DOF, haptics e sutura por gestos dos controles. Ainda não foi executado em headset neste ambiente. O procedimento está em `VR_QUEST.md`.
 - **Validação pedagógica da matriz** por especialistas e docentes.
 - **Estudo de usabilidade** com enfermeiros e estudantes, incluindo mesa digitalizadora real.
 - **Validação de construto**: comparar o score com avaliação de especialistas em manequim.

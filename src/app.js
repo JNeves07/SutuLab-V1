@@ -15,6 +15,7 @@ import { AudioFX } from './ui/audio.js';
 import { ScoringEngine } from './core/scoring.js';
 import { AttemptStore } from './core/store.js';
 import { createSteps } from './steps.js';
+import { VRSurgery } from './vr/surgery.js';
 import { CASE } from './core/case.js';
 import {
   TABLE,
@@ -69,6 +70,7 @@ export class SkinSutApp {
     this.standaloneXR = this.detectStandaloneXR();
     this.xrLayoutSaved = null;
     this.detectedQuality = this.detectQuality();
+    this.vrSurgery = new VRSurgery(this);
 
     this.initRenderer();
     this.initScene();
@@ -438,6 +440,7 @@ export class SkinSutApp {
       }
       this.ui.setRunning(false);
       this.setupControllers();
+      this.vrSurgery.setActive(true);
     });
 
     this.renderer.xr.addEventListener('sessionend', () => {
@@ -448,6 +451,7 @@ export class SkinSutApp {
       this.camTarget.copy(DESKTOP_CAMERA.target);
       this.camera.lookAt(this.camTarget);
       this.applyXRLayout(false);
+      this.vrSurgery.setActive(false);
       this.clearControllers();
       const restored = this.ui.settings.quality ?? 'auto';
       this.applyQuality(restored === 'auto' ? this.detectedQuality : restored);
@@ -538,20 +542,25 @@ export class SkinSutApp {
           line.visible = true;
           tip.visible = true;
           controller.userData.connected = true;
+          controller.userData.inputSource = event.data ?? null;
+          controller.userData.handedness = event.data?.handedness ?? null;
         },
         disconnected: () => {
           line.visible = false;
           tip.visible = false;
           controller.userData.connected = false;
+          controller.userData.inputSource = null;
         },
         selectstart: () => this.onControllerDown(controller),
         selectend: () => this.onControllerUp(controller),
+        squeezestart: () => this.vrSurgery.toggleTool(controller),
       };
       controller.userData.listeners = listeners;
       controller.addEventListener('connected', listeners.connected);
       controller.addEventListener('disconnected', listeners.disconnected);
       controller.addEventListener('selectstart', listeners.selectstart);
       controller.addEventListener('selectend', listeners.selectend);
+      controller.addEventListener('squeezestart', listeners.squeezestart);
 
       this.scene.add(controller);
       this.controllers.push(controller);
@@ -688,6 +697,7 @@ export class SkinSutApp {
       return;
     }
     this.currentStep = this.steps[this.stepIndex];
+    this.vrSurgery?.setPhase?.(null);
     this.needle.hide();
     this.skin.setEnabled(false);
     this.tray.setEnabled(false);
@@ -923,6 +933,9 @@ export class SkinSutApp {
 
   onControllerDown(controller) {
     this.audio.ensure();
+    // Com instrumento na mão, o gatilho confirma o gesto cirúrgico; só cai
+    // para o clique por raio quando não há ferramenta segura.
+    if (this.vrSurgery?.onSelectStart(controller)) return;
     this.setupControllerRay(controller);
     const hit = this.pick();
     this.xrControllerActive = { controller, handler: hit?.handler ?? null };
@@ -931,6 +944,7 @@ export class SkinSutApp {
   }
 
   onControllerUp(controller) {
+    this.vrSurgery?.onSelectEnd(controller);
     this.setupControllerRay(controller);
     const hit = this.pick();
     this.xrControllerActive?.handler?.onUp?.(hit);
@@ -940,6 +954,7 @@ export class SkinSutApp {
   /** Mostra onde o raio do Touch Plus vai clicar. */
   updateXRHover() {
     if (!this.renderer.xr.isPresenting || !this.xrCursor) return;
+    if (this.vrSurgery?.active && this.vrSurgery.isHoldingKind('holder')) return;
     const controller =
       this.controllers?.find((item) => item.userData.connected) ?? this.controllers?.[0];
     if (!controller || !controller.userData.connected) {
@@ -990,6 +1005,7 @@ export class SkinSutApp {
     this.patient.update(dt, this.camera);
     this.mainBoard.update();
     this.currentStep?.update?.(dt);
+    this.vrSurgery?.update(dt, now / 1000);
 
     if (this.cameraTween) {
       const tween = this.cameraTween;
