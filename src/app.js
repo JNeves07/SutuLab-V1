@@ -22,6 +22,8 @@ import {
   PAD_TOP,
   DESKTOP_CAMERA,
   QUALITY_PRESETS,
+  XR_PLAYER,
+  XR_SETTINGS,
   plannedStitchPositions,
 } from './scene/config.js';
 
@@ -62,6 +64,10 @@ export class SkinSutApp {
     this.hudTime = 0;
     this.downgraded = false;
 
+    // Quest 3S/3/2 rodam o próprio navegador: precisam de perfil standalone,
+    // não do mesmo custo do desktop com GPU dedicada.
+    this.standaloneXR = this.detectStandaloneXR();
+    this.xrLayoutSaved = null;
     this.detectedQuality = this.detectQuality();
 
     this.initRenderer();
@@ -91,6 +97,12 @@ export class SkinSutApp {
     return 'alto';
   }
 
+  /** Detecta Quest/Pico/Android em navegador próprio, e não Quest Link no PC. */
+  detectStandaloneXR() {
+    const ua = navigator.userAgent ?? '';
+    return /Quest|Pico|Vive Focus|Android/i.test(ua) && !/Windows|Macintosh/i.test(ua);
+  }
+
   initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -106,6 +118,15 @@ export class SkinSutApp {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.xr.enabled = true;
     this.renderer.xr.setReferenceSpaceType('local-floor');
+    // Precisa ser definido antes da sessão; em standalone reduz render target
+    // por olho. Em desktop/Link mantém 1 para não perder nitidez.
+    try {
+      this.renderer.xr.setFramebufferScaleFactor(
+        this.standaloneXR ? XR_SETTINGS.framebufferScaleFactor : 1
+      );
+    } catch (error) {
+      console.warn('WebXR: escala de framebuffer indisponível.', error);
+    }
     this.applyQuality('medio');
   }
 
@@ -320,6 +341,21 @@ export class SkinSutApp {
     this.cursor.visible = false;
     this.scene.add(this.cursor);
 
+    // Ponto de impacto do raio do controle no VR. Sem ele, o usuário vê apenas
+    // a linha saindo do Touch Plus e não sabe onde o clique vai cair.
+    this.xrCursor = new THREE.Mesh(
+      new THREE.SphereGeometry(XR_SETTINGS.cursorRadius, 12, 8),
+      new THREE.MeshBasicMaterial({
+        color: 0x0b7a70,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    this.xrCursor.renderOrder = 31;
+    this.xrCursor.visible = false;
+    this.scene.add(this.xrCursor);
+
     this.pickables = [
       this.mainBoard.mesh,
       this.hud.mesh,
@@ -375,18 +411,30 @@ export class SkinSutApp {
 
     this.renderer.xr.addEventListener('sessionstart', () => {
       document.body.classList.add('xr-active');
-      this.player.position.set(0, 0, 0.95);
+      this.player.position.copy(XR_PLAYER.position);
       this.camera.position.set(0, 0, 0);
       this.camera.rotation.set(0, 0, 0);
       this.cameraTween = null;
+      this.applyXRLayout(true);
+
+      // Foveation fixa: o centro fica nítido para ler o painel e as bordas
+      // renderizam menos, o que ajuda bastante no Quest 3S (lentes Fresnel).
+      try {
+        this.renderer.xr.setFoveation(
+          this.standaloneXR ? XR_SETTINGS.foveation : 0
+        );
+      } catch (error) {
+        console.warn('WebXR: foveation indisponível.', error);
+      }
+
+      const requestedQuality = this.ui.settings.quality ?? 'auto';
+      const quality = this.standaloneXR ? XR_SETTINGS.standaloneQuality : requestedQuality;
+      if (this.standaloneXR) this.applyQuality(quality);
 
       // No VR, a interface 2D não é visível: inicia automaticamente.
       if (!this.running) {
         this.ui.hideOverlays();
-        this.startAttempt({
-          quality: this.ui.settings.quality ?? 'auto',
-          inputMode: 'vr',
-        });
+        this.startAttempt({ quality, inputMode: 'vr' });
       }
       this.ui.setRunning(false);
       this.setupControllers();
@@ -399,10 +447,50 @@ export class SkinSutApp {
       this.camera.rotation.set(0, 0, 0);
       this.camTarget.copy(DESKTOP_CAMERA.target);
       this.camera.lookAt(this.camTarget);
+      this.applyXRLayout(false);
+      this.clearControllers();
+      const restored = this.ui.settings.quality ?? 'auto';
+      this.applyQuality(restored === 'auto' ? this.detectedQuality : restored);
       this.ui.setRunning(this.running);
       this.ui.setMode(this.ui.settings.input ?? 'mouse');
-      this.clearControllers();
     });
+  }
+
+  /** Aumenta e centraliza os painéis 3D para leitura no headset. */
+  applyXRLayout(active) {
+    if (active) {
+      if (!this.xrLayoutSaved) {
+        const snapshot = (group) => ({
+          position: group.position.clone(),
+          rotation: group.rotation.clone(),
+          scale: group.scale.clone(),
+        });
+        this.xrLayoutSaved = {
+          board: snapshot(this.mainBoard.group),
+          hud: snapshot(this.hud.group),
+        };
+      }
+      const board = XR_SETTINGS.board;
+      this.mainBoard.group.position.copy(board.position);
+      this.mainBoard.group.rotation.copy(board.rotation);
+      this.mainBoard.group.scale.setScalar(board.scale);
+
+      const hud = XR_SETTINGS.hud;
+      this.hud.group.position.copy(hud.position);
+      this.hud.group.rotation.copy(hud.rotation);
+      this.hud.group.scale.setScalar(hud.scale);
+      return;
+    }
+
+    if (!this.xrLayoutSaved) return;
+    const { board, hud } = this.xrLayoutSaved;
+    this.mainBoard.group.position.copy(board.position);
+    this.mainBoard.group.rotation.copy(board.rotation);
+    this.mainBoard.group.scale.copy(board.scale);
+    this.hud.group.position.copy(hud.position);
+    this.hud.group.rotation.copy(hud.rotation);
+    this.hud.group.scale.copy(hud.scale);
+    this.xrLayoutSaved = null;
   }
 
   setupControllers() {
@@ -410,23 +498,60 @@ export class SkinSutApp {
     for (let i = 0; i < 2; i += 1) {
       const controller = this.renderer.xr.getController(i);
       controller.userData.index = i;
+      controller.userData.connected = false;
 
+      // O Touch Plus do Quest 3S não tem anel, mas o WebXR fornece o raio por
+      // targetRaySpace. O raio começa no controle e aponta para -Z local.
       const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.6)]),
-        new THREE.LineBasicMaterial({ color: 0x0b7a70, transparent: true, opacity: 0.85 })
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, -1),
+        ]),
+        new THREE.LineBasicMaterial({
+          color: 0x0b7a70,
+          transparent: true,
+          opacity: 0.85,
+          depthTest: false,
+        })
       );
-      line.scale.z = 1.6;
+      line.scale.z = XR_SETTINGS.rayLength;
+      line.renderOrder = 29;
+      line.visible = false;
       controller.add(line);
 
       const tip = new THREE.Mesh(
         new THREE.SphereGeometry(0.008, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0x0b7a70 })
+        new THREE.MeshBasicMaterial({ color: 0x0b7a70, depthTest: false })
       );
       tip.position.z = -0.02;
+      tip.renderOrder = 29;
+      tip.visible = false;
       controller.add(tip);
+      controller.userData.line = line;
+      controller.userData.tip = tip;
 
-      controller.addEventListener('selectstart', () => this.onControllerDown(controller));
-      controller.addEventListener('selectend', () => this.onControllerUp(controller));
+      const listeners = {
+        connected: (event) => {
+          const color = event.data?.handedness === 'left' ? 0x2568a8 : 0x0b7a70;
+          line.material.color.setHex(color);
+          tip.material.color.setHex(color);
+          line.visible = true;
+          tip.visible = true;
+          controller.userData.connected = true;
+        },
+        disconnected: () => {
+          line.visible = false;
+          tip.visible = false;
+          controller.userData.connected = false;
+        },
+        selectstart: () => this.onControllerDown(controller),
+        selectend: () => this.onControllerUp(controller),
+      };
+      controller.userData.listeners = listeners;
+      controller.addEventListener('connected', listeners.connected);
+      controller.addEventListener('disconnected', listeners.disconnected);
+      controller.addEventListener('selectstart', listeners.selectstart);
+      controller.addEventListener('selectend', listeners.selectend);
 
       this.scene.add(controller);
       this.controllers.push(controller);
@@ -434,15 +559,35 @@ export class SkinSutApp {
   }
 
   clearControllers() {
-    if (!this.controllers) return;
-    for (const controller of this.controllers) this.scene.remove(controller);
+    if (this.controllers) {
+      for (const controller of this.controllers) {
+        const listeners = controller.userData.listeners;
+        if (listeners) {
+          for (const [type, handler] of Object.entries(listeners)) {
+            controller.removeEventListener(type, handler);
+          }
+          delete controller.userData.listeners;
+        }
+        controller.traverse((child) => {
+          child.geometry?.dispose();
+          if (Array.isArray(child.material)) {
+            child.material.forEach((material) => material.dispose());
+          } else {
+            child.material?.dispose();
+          }
+        });
+        this.scene.remove(controller);
+      }
+    }
     this.controllers = [];
     this.xrControllerActive = null;
+    if (this.xrCursor) this.xrCursor.visible = false;
   }
 
   // ---------------------------------------------------------------- quality
   applyQuality(presetId) {
-    const preset = QUALITY_PRESETS[presetId] ?? QUALITY_PRESETS.medio;
+    const resolved = presetId === 'auto' ? this.detectedQuality : presetId;
+    const preset = QUALITY_PRESETS[resolved] ?? QUALITY_PRESETS.medio;
     this.preset = preset;
     const ratio = Math.min(window.devicePixelRatio || 1, preset.pixelRatio);
     this.renderer.setPixelRatio(ratio);
@@ -777,6 +922,7 @@ export class SkinSutApp {
   }
 
   onControllerDown(controller) {
+    this.audio.ensure();
     this.setupControllerRay(controller);
     const hit = this.pick();
     this.xrControllerActive = { controller, handler: hit?.handler ?? null };
@@ -789,6 +935,26 @@ export class SkinSutApp {
     const hit = this.pick();
     this.xrControllerActive?.handler?.onUp?.(hit);
     this.xrControllerActive = null;
+  }
+
+  /** Mostra onde o raio do Touch Plus vai clicar. */
+  updateXRHover() {
+    if (!this.renderer.xr.isPresenting || !this.xrCursor) return;
+    const controller =
+      this.controllers?.find((item) => item.userData.connected) ?? this.controllers?.[0];
+    if (!controller || !controller.userData.connected) {
+      this.xrCursor.visible = false;
+      return;
+    }
+    this.setupControllerRay(controller);
+    const hit = this.pick();
+    if (!hit?.point) {
+      this.xrCursor.visible = false;
+      return;
+    }
+    this.xrCursor.position.copy(hit.point);
+    this.xrCursor.material.color.setHex(hit.handler instanceof Board ? 0x0b7a70 : 0x2568a8);
+    this.xrCursor.visible = true;
   }
 
   updateXRInput() {
@@ -836,6 +1002,7 @@ export class SkinSutApp {
       if (t >= 1) this.cameraTween = null;
     }
 
+    this.updateXRHover();
     this.updateXRInput();
     this.monitorPerformance(dt);
     this.renderer.render(this.scene, this.camera);

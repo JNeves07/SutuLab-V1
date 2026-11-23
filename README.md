@@ -2,7 +2,7 @@
 
 **V1 do simulador educacional de sutura simples.**
 
-[Documentação de desenvolvimento](DOCUMENTACAO.md) · [Relatório técnico](RELATORIO.md) · [Segurança](SECURITY.md) · [Privacidade](PRIVACIDADE.md) · [Termos](TERMOS.md)
+[Documentação de desenvolvimento](DOCUMENTACAO.md) · [Relatório técnico](RELATORIO.md) · [Quest 3S](VR_QUEST.md) · [Segurança](SECURITY.md) · [Privacidade](PRIVACIDADE.md) · [Termos](TERMOS.md)
 
 Simulador educacional de **sutura simples** com protocolo completo em **10 etapas**, laboratório 3D procedural, avaliação por competências em **1.000 pontos** e relatório de desempenho.
 
@@ -20,7 +20,7 @@ Funciona no **PC comum**, com **mesa digitalizadora** (a caneta é o ponteiro) e
 | Node.js | 20 LTS ou superior |
 | Navegador | Chrome, Edge ou Firefox atualizados, com aceleração de hardware |
 | GPU | WebGL 2; placa integrada recente é suficiente na qualidade baixa/média |
-| VR | Meta Quest 2/3/Pro (ou outro dispositivo WebXR com navegador) |
+| VR | Meta Quest 2/3/3S/Pro (ou outro dispositivo WebXR com navegador) |
 | Mesa digitalizadora | Qualquer modelo que funcione como ponteiro do sistema; não precisa de driver especial |
 
 Não há download de modelos 3D, texturas externas ou assets pagos. Toda a cena é gerada por código.
@@ -46,6 +46,10 @@ npm.cmd run dev
 ```
 
 Abra o endereço mostrado no terminal (normalmente `http://localhost:5173`).
+
+### No Meta Quest 3S
+
+Siga o guia **[VR_QUEST.md](VR_QUEST.md)**. O headset precisa de contexto seguro: use `adb reverse tcp:5173 tcp:5173` e abra `http://localhost:5173` no Meta Quest Browser, ou publique `dist/` em HTTPS. Os controles Touch Plus sem anel funcionam pelo raio padrão do WebXR.
 
 > No PowerShell desta máquina, use `npm.cmd` (e não `npm.ps1`) caso a política de execução bloqueie scripts.
 

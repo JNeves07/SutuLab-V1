@@ -387,7 +387,7 @@ Na cena inicial do laboratório, em navegador Chromium no PC de desenvolvimento,
 
 - **143,7 mil triângulos**, tanto no menu quanto durante a tentativa;
 - **289 chamadas de desenho**;
-- build de produção com **683,41 kB de JS** (183,60 kB gzip), incluindo Three.js;
+- build de produção com **686,85 kB de JS** (184,59 kB gzip), incluindo Three.js;
 - 12 testes automatizados executados em menos de 1 segundo.
 
 São valores de referência, não garantia para todos os hardwares.
@@ -441,7 +441,7 @@ A última rodada revisou a captura da pergunta “Qual a profundidade comprometi
 
 ### 11.4 O que ainda precisa de validação externa
 
-- **Teste em óculos físico** (Quest 2/3 ou equivalente). O caminho WebXR está implementado, mas não foi executado em headset neste ambiente.
+- **Teste em óculos físico** (Quest 3S, Quest 3, Quest 2 ou equivalente). O caminho WebXR está implementado e a rodada Quest 3S ajustou perfil standalone, foveation, escala de framebuffer, layout do painel e raio dos Touch Plus, mas ainda não foi executado em headset neste ambiente. O procedimento está em `VR_QUEST.md`.
 - **Validação pedagógica da matriz** por especialistas e docentes.
 - **Estudo de usabilidade** com enfermeiros e estudantes, incluindo mesa digitalizadora real.
 - **Validação de construto**: comparar o score com avaliação de especialistas em manequim.
