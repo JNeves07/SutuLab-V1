@@ -43,10 +43,13 @@ export const XR_SETTINGS = {
   foveation: 0.6,
   rayLength: 1.4,
   cursorRadius: 0.006,
+  // Encostado no lado esquerdo e acima da ajudante: como o painel é um HUD
+  // (depthTest desligado), qualquer sobreposição cobre o rosto dela. Aqui a
+  // borda direita fica em x ≈ -0.24, bem antes do ombro esquerdo (x ≈ -0.12).
   board: {
-    position: new THREE.Vector3(-0.28, 1.16, -0.30),
-    rotation: new THREE.Euler(-0.06, 0.3, 0),
-    scale: 1.35,
+    position: new THREE.Vector3(-0.56, 1.34, -0.26),
+    rotation: new THREE.Euler(-0.04, 0.5, 0),
+    scale: 1.25,
   },
   hud: {
     position: new THREE.Vector3(0.42, 1.38, -0.2),

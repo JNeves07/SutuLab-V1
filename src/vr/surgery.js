@@ -84,15 +84,33 @@ export class VRSurgery {
 
   ensureTools() {
     if (!this.active) return;
-    for (const [index, kind] of [[1, 'forceps'], [0, 'holder']]) {
+    for (const controller of this.app.controllers ?? []) {
+      const index = controller.userData.index;
       if (this.tools.has(index)) continue;
-      const tool = new InstrumentTool(kind);
-      const controller = this.app.controllers?.[index];
-      if (!controller) continue;
+      // O Three.js numera os controles pela ordem das fontes de entrada, que
+      // não é garantidamente direita/esquerda. Usa-se o handedness real para
+      // manter a pinça na esquerda e o porta-agulhas na direita.
+      const handedness = controller.userData.handedness ?? (index === 1 ? 'left' : 'right');
+      const tool = new InstrumentTool(handedness === 'left' ? 'forceps' : 'holder');
       controller.add(tool.group);
       tool.group.visible = false;
       this.tools.set(index, tool);
     }
+  }
+
+  /** Corrige a ferramenta de uma mão quando o handedness chega depois. */
+  refreshToolFor(controller) {
+    if (!this.active) return;
+    const index = controller.userData.index;
+    const tool = this.tools.get(index);
+    if (!tool) return;
+    const expected = controller.userData.handedness === 'left' ? 'forceps' : 'holder';
+    if (tool.kind === expected) return;
+    this.held.delete(index);
+    tool.dispose();
+    this.tools.delete(index);
+    if (this.held.size === 0 && this.app.tray?.group) this.app.tray.group.visible = true;
+    this.ensureTools();
   }
 
   isHolding(index) {
@@ -116,12 +134,13 @@ export class VRSurgery {
     if (this.held.has(index)) {
       this.held.delete(index);
       tool.group.visible = false;
-      this.app.tray.group.visible = true;
+      this.app.tray.group.visible = this.held.size === 0;
       pulse(controller.userData.inputSource, 0.25, 45);
       return true;
     }
 
-    // Só libera um instrumento da bandeja se o controle estiver perto dela.
+    // O Touch Plus não tem anel de rastreamento: o grip fica um pouco atrás do
+    // raio, então a área de pegada precisa ser generosa no Quest 3S.
     if (!this.isNearTray(controller)) {
       this.app.toast('Aproxime o controle da bandeja para pegar o instrumento.', 'warn');
       return true;
@@ -137,7 +156,7 @@ export class VRSurgery {
     }
     this.held.set(index, tool.kind);
     tool.group.visible = true;
-    this.app.tray.group.visible = false;
+    this.app.tray.group.visible = this.held.size === 0;
     this.resetTracking();
     pulse(controller.userData.inputSource, 0.55, 70);
     return true;
@@ -155,7 +174,7 @@ export class VRSurgery {
     if (!this.app.tray?.group) return false;
     const trayPos = this.app.tray.group.getWorldPosition(new THREE.Vector3());
     const hand = controller.getWorldPosition(new THREE.Vector3());
-    return hand.distanceTo(trayPos) < 0.42;
+    return hand.distanceTo(trayPos) < 0.65;
   }
 
   resetTracking() {
@@ -184,36 +203,28 @@ export class VRSurgery {
     return kind ? this.tools.get(controller.userData.index) ?? null : null;
   }
 
-  /** Chamado no selectstart, antes do ray-click. Retorna true se consumiu. */
+  /**
+   * Chamado no selectstart, antes do ray-click. Só consume o gatilho quando
+   * existe um gesto cirúrgico válido para confirmar; fora disso o clique por
+   * raio no painel continua funcionando normalmente.
+   */
   onSelectStart(controller) {
     this.ensureTools();
     if (!this.active) return false;
-    const phase = this.app.currentStep?.id;
+    const step = this.app.currentStep;
+    if (!step) return false;
     const heldKind = this.held.get(controller.userData.index);
-    if (!heldKind) {
-      this.app.toast('Pegue o instrumento na bandeja com o botão de pegada.', 'info');
-      return true;
+    if (!heldKind) return false;
+
+    if (step.id === 'execucao') {
+      if (step.phase === 'entry' && heldKind === 'holder') return this.confirmEntry(controller);
+      if (step.phase === 'depth' && heldKind === 'holder') return this.confirmDepth(controller);
+      if (step.phase === 'exit' && heldKind === 'holder') return this.confirmExit(controller);
+      if (step.phase === 'angle' && heldKind === 'forceps') return this.confirmAngle(controller);
+      return false;
     }
 
-    if (phase === 'sutura') {
-      const step = this.app.currentStep;
-      if (step.phase === 'entry' && heldKind === 'holder') {
-        return this.confirmEntry(controller);
-      }
-      if (step.phase === 'depth' && heldKind === 'holder') {
-        return this.confirmDepth(controller);
-      }
-      if (step.phase === 'exit' && heldKind === 'holder') {
-        return this.confirmExit(controller);
-      }
-      if (step.phase === 'angle' && heldKind === 'forceps') {
-        return this.confirmAngle(controller);
-      }
-      this.app.toast(step.phase === 'angle' ? 'Use a pinça para confirmar o ângulo.' : 'Aponte a agulha para o próximo alvo.', 'info');
-      return true;
-    }
-
-    if (phase === 'nos' && heldKind === 'forceps') {
+    if (step.id === 'nos' && step.phase === 'run' && heldKind === 'forceps') {
       return this.confirmKnot(controller);
     }
     return false;

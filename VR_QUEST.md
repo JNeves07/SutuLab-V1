@@ -10,7 +10,7 @@ A capacidade de armazenamento (128 GB ou 256 GB) não influencia este projeto: t
 
 - **Qualidade standalone**: em Quest/Pico/Android detectado pelo `userAgent`, a sessão entra em `baixo`, com sombras desligadas.
 - **Desempenho**: `framebufferScaleFactor = 0.85` e `foveation = 0.6`. O centro continua nítido para ler as alternativas; as bordas renderizam com menos custo.
-- **Leitura no headset**: painel 3D 1,35× e HUD 1,25×, reposicionados mais perto do centro do campo visual.
+- **Leitura no headset**: painel 3D 1,25× e HUD 1,25×. O painel fica à esquerda e acima da ajudante (`x = -0,56`, `y = 1,34`), fora do rosto dela; como é HUD, não pode sobrepor a profissional.
 - **Bancada aproximada**: o campo cirúrgico está a 17 cm do centro da mesa e o usuário VR fica a 82 cm dele, alcance confortável para o Touch Plus. A bandeja e todos os instrumentos foram ampliados em 28% para facilitar a visualização com as lentes Fresnel.
 - **Raio do Touch Plus**: linha de apontamento com cor por mão e ponto de impacto no alvo antes do clique.
 - **Instrumentos 6DOF**: o botão de pegada (squeeze) pega/solta a agulha na mão direita e a pinça na esquerda, desde que o controle esteja perto da bandeja.
@@ -67,6 +67,8 @@ npm.cmd run preview
 |---|---|---|
 | Botão aparece como `VR NOT SUPPORTED` | Site aberto por HTTP em IP, ou navegador sem WebXR | Use `adb reverse` + `localhost`, ou HTTPS |
 | `ENTER VR` aparece, mas nada acontece | Sessão negada pelo navegador | Use o Meta Quest Browser e verifique permissões de VR |
+| Gatilho não clica no painel | Gesto cirúrgico consumindo o gatilho ou página desatualizada | Aponte para o painel (o ponto do raio fica verde) e recarregue `http://localhost:5173` |
+| Não consegue pegar o instrumento | Controle fora da área da bandeja | Aproxime a mão da bandeja (raio de 65 cm) e pressione pegada: porta-agulhas na direita, pinça na esquerda |
 | Controle não aponta | Bateria/emparelhamento ou controle sem rastreamento | Reconecte o Touch Plus no menu do Quest |
 | Texto pequeno | IPD/distância de visualização | Aproxime-se do painel; o layout XR já amplia a interface |
 | Quedas de FPS | Outros apps em segundo plano | Feche apps no headset; o perfil standalone já é o mais leve |

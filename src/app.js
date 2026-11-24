@@ -440,6 +440,7 @@ export class SkinSutApp {
       }
       this.ui.setRunning(false);
       this.setupControllers();
+      this.syncControllersFromSession();
       this.vrSurgery.setActive(true);
     });
 
@@ -544,6 +545,7 @@ export class SkinSutApp {
           controller.userData.connected = true;
           controller.userData.inputSource = event.data ?? null;
           controller.userData.handedness = event.data?.handedness ?? null;
+          this.vrSurgery?.refreshToolFor(controller);
         },
         disconnected: () => {
           line.visible = false;
@@ -564,6 +566,28 @@ export class SkinSutApp {
 
       this.scene.add(controller);
       this.controllers.push(controller);
+    }
+  }
+
+  /**
+   * O evento `connected` pode chegar antes de `sessionstart` (o Three.js
+   * registra o listener de fontes de entrada no início da sessão). Quando
+   * isso acontece, nossos listeners ainda não existem e o controle fica sem
+   * inputSource: sem raio, sem haptics e sem pegada. Este sync cobre essa
+   * janela usando as fontes já ativas da sessão.
+   */
+  syncControllersFromSession() {
+    const sources = Array.from(this.renderer.xr.getSession()?.inputSources ?? []);
+    for (const controller of this.controllers ?? []) {
+      if (controller.userData.connected) continue;
+      // O Three.js associa a fonte de entrada i ao controle i; usar o mesmo
+      // índice evita trocar as mãos quando a ordem do navegador é diferente.
+      const inputSource = sources[controller.userData.index] ?? null;
+      controller.userData.inputSource = inputSource;
+      controller.userData.connected = Boolean(inputSource);
+      controller.userData.handedness = inputSource?.handedness ?? null;
+      if (controller.userData.line) controller.userData.line.visible = Boolean(inputSource);
+      if (controller.userData.tip) controller.userData.tip.visible = Boolean(inputSource);
     }
   }
 
@@ -933,11 +957,12 @@ export class SkinSutApp {
 
   onControllerDown(controller) {
     this.audio.ensure();
-    // Com instrumento na mão, o gatilho confirma o gesto cirúrgico; só cai
-    // para o clique por raio quando não há ferramenta segura.
-    if (this.vrSurgery?.onSelectStart(controller)) return;
+    this.xrControllerActive = null;
     this.setupControllerRay(controller);
     const hit = this.pick();
+    // Ao apontar para o painel, o gatilho é sempre clique. Sobre a cena, ele
+    // confirma o gesto cirúrgico quando há instrumento e fase compatíveis.
+    if (!(hit?.handler instanceof Board) && this.vrSurgery?.onSelectStart(controller)) return;
     this.xrControllerActive = { controller, handler: hit?.handler ?? null };
     if (hit?.handler?.onDown) hit.handler.onDown(hit);
     if (hit) this.audio.click();
@@ -954,7 +979,6 @@ export class SkinSutApp {
   /** Mostra onde o raio do Touch Plus vai clicar. */
   updateXRHover() {
     if (!this.renderer.xr.isPresenting || !this.xrCursor) return;
-    if (this.vrSurgery?.active && this.vrSurgery.isHoldingKind('holder')) return;
     const controller =
       this.controllers?.find((item) => item.userData.connected) ?? this.controllers?.[0];
     if (!controller || !controller.userData.connected) {
@@ -963,6 +987,9 @@ export class SkinSutApp {
     }
     this.setupControllerRay(controller);
     const hit = this.pick();
+    // O painel tem prioridade: mesmo segurando a agulha, o ponto do raio mostra
+    // onde o gatilho vai clicar.
+    if (!(hit?.handler instanceof Board) && this.vrSurgery?.active && this.vrSurgery.isHoldingKind('holder')) return;
     if (!hit?.point) {
       this.xrCursor.visible = false;
       return;

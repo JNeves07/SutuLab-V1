@@ -7,4 +7,9 @@ export default defineConfig({
   build: {
     target: 'es2020',
   },
+  server: {
+    // O ZIP de distribuição é reescrito com frequência; observá-lo derruba o
+    // Vite com EBUSY no Windows durante a regeneração.
+    watch: { ignored: ['**/*.zip'] },
+  },
 });
