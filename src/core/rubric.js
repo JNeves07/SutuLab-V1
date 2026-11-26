@@ -1,5 +1,5 @@
 /**
- * Matriz de avaliação do SKINSUT VR · V1.
+ * Matriz de avaliação do SutuLab · V1.
  *
  * Base pedagógica: "Boas Práticas em Sutura Simples: Guia para Enfermeiros"
  * (Coren-SP, 2025), capítulos 5 a 7, e Resolução Cofen nº 731/2023.

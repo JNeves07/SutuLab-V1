@@ -643,7 +643,7 @@ export function makePosterTexture() {
   return toTexture(canvas, { anisotropy: 2 });
 }
 
-export function makeMonitorTexture(title = 'SKINSUT VR') {
+export function makeMonitorTexture(title = 'SutuLab') {
   const { canvas, ctx } = makeCanvas(512, 320);
   const grad = ctx.createLinearGradient(0, 0, 512, 320);
   grad.addColorStop(0, '#f4fbfd');

@@ -1,6 +1,6 @@
 # Segurança e privacidade
 
-O SKINSUT VR V1 é uma aplicação estática: roda inteiramente no navegador, sem backend, cadastro, banco de dados ou upload de arquivos. Isso reduz bastante a superfície de ataque, mas não elimina a necessidade de cuidados com o repositório e com a hospedagem.
+O SutuLab V1 é uma aplicação estática: roda inteiramente no navegador, sem backend, cadastro, banco de dados ou upload de arquivos. Isso reduz bastante a superfície de ataque, mas não elimina a necessidade de cuidados com o repositório e com a hospedagem.
 
 Este documento usa a lista de verificação que costuma circular para publicação de sites. Cada item foi conferido no contexto real deste projeto.
 
@@ -52,7 +52,7 @@ A diretiva `style-src 'unsafe-inline'` é necessária porque parte do relatório
 
 ## Dados de treinamento
 
-- Chaves usadas: `skinsut.v1.attempts` e `skinsut.v1.settings`.
+- Chaves usadas: `sutulab.v1.attempts` e `sutulab.v1.settings`.
 - Nenhum dado sai do dispositivo.
 - O botão Limpar histórico, na tela de Ranking, apaga as tentativas.
 - As exportações JSON, CSV e PDF são geradas localmente.

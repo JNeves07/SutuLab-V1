@@ -189,7 +189,7 @@ export class ScoringEngine {
 /** Relatório de texto (console / suporte / anexo de prontuário). */
 export function formatReportText(attempt) {
   const lines = [];
-  lines.push('SKINSUT VR · RELATÓRIO DE TREINAMENTO');
+  lines.push('SutuLab · RELATÓRIO DE TREINAMENTO');
   lines.push(`Data: ${new Date(attempt.finishedAt || Date.now()).toLocaleString('pt-BR')}`);
   lines.push(`Pontuação: ${attempt.total}/${attempt.max} (${attempt.percent}%)`);
   lines.push(`Classificação: ${attempt.medal.label}`);

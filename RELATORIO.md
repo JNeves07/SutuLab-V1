@@ -1,4 +1,4 @@
-# SKINSUT VR · Relatório Técnico e Pedagógico da V1
+# SutuLab · Relatório Técnico e Pedagógico da V1
 
 **Projeto:** simulador de sutura simples com avaliação por competências  
 **Versão:** 1.0.0  
@@ -10,7 +10,7 @@
 
 ## 1. Objetivo
 
-Construir uma **V1 executável e completa** do SKINSUT VR, capaz de:
+Construir uma **V1 executável e completa** do SutuLab, capaz de:
 
 1. apresentar um laboratório clínico 3D imersivo, sem depender de assets externos;
 2. conduzir o usuário pelas **10 etapas do protocolo de sutura simples**;
@@ -101,7 +101,7 @@ Não há dependência de modelos GLTF/GLB, imagens externas, fontes remotas ou s
 index.html
   └─ src/main.js
        ├─ probe WebGL
-       └─ SkinSutApp (src/app.js)
+       └─ SutuLabApp (src/app.js)
             ├─ renderer / cena / câmera / WebXR
             ├─ módulos de cena (lab, skin, needle, tray, patient, boards)
             ├─ UI HTML (menu, resultados, ranking, exportações)
@@ -331,9 +331,9 @@ O relatório mostra a variação e destaca o melhor resultado.
 
 ### 9.1 Armazenamento
 
-- Chave: `skinsut.v1.attempts`.
+- Chave: `sutulab.v1.attempts`.
 - Limite: 80 tentativas.
-- Configurações: `skinsut.v1.settings` (qualidade e dispositivo de entrada).
+- Configurações: `sutulab.v1.settings` (qualidade e dispositivo de entrada).
 - Dados estritamente locais; não há backend.
 
 ### 9.2 Relatório final

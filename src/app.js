@@ -30,7 +30,7 @@ import {
 
 const WELCOME = {
   kicker: 'SIMULADOR DE SUTURA SIMPLES',
-  title: 'SKINSUT VR',
+  title: 'SutuLab',
   body: [
     'Laboratório clínico imersivo para treinar a técnica de sutura simples com avaliação por competências.',
     'Clique em "Iniciar treinamento" para começar. No VR, basta colocar o óculos e usar o controle.',
@@ -38,7 +38,7 @@ const WELCOME = {
   note: 'V1 · 10 etapas · 1.000 pontos · classificação Ouro/Prata/Bronze',
 };
 
-export class SkinSutApp {
+export class SutuLabApp {
   constructor({ canvas }) {
     this.canvas = canvas;
     this.store = new AttemptStore();

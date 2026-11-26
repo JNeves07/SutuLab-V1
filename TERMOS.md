@@ -2,7 +2,7 @@
 
 Última atualização: novembro de 2026.
 
-O SKINSUT VR é um simulador educacional de sutura simples. Ele não substitui treinamento supervisionado, avaliação clínica real nem habilitação profissional.
+O SutuLab é um simulador educacional de sutura simples. Ele não substitui treinamento supervisionado, avaliação clínica real nem habilitação profissional.
 
 ## Uso pretendido
 

@@ -1,11 +1,11 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title SKINSUT VR - Simulador de Sutura
+title SutuLab - Simulador de Sutura
 
 echo.
 echo  ============================================
-echo   SKINSUT VR - Simulador de Sutura Simples
+echo   SutuLab - Simulador de Sutura Simples
 echo  ============================================
 echo.
 

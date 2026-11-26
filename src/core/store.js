@@ -3,7 +3,9 @@
  * Mantém uma lista curta para ranking e evolução primeira × melhor tentativa.
  */
 
-const STORAGE_KEY = 'skinsut.v1.attempts';
+const STORAGE_KEY = 'sutulab.v1.attempts';
+// Chave usada antes da mudança de nome: preserva o histórico de quem já treinou.
+const LEGACY_KEY = 'skinsut.v1.attempts';
 const MAX_ATTEMPTS = 80;
 
 function makeId() {
@@ -15,6 +17,17 @@ export class AttemptStore {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage;
     this.listeners = new Set();
+    this.migrateLegacy();
+  }
+
+  migrateLegacy() {
+    try {
+      if (this.storage?.getItem(STORAGE_KEY)) return;
+      const previous = this.storage?.getItem(LEGACY_KEY);
+      if (previous) this.storage.setItem(STORAGE_KEY, previous);
+    } catch {
+      // Migração best-effort: os dados antigos permanecem na chave anterior.
+    }
   }
 
   read() {
@@ -32,7 +45,7 @@ export class AttemptStore {
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(list.slice(-MAX_ATTEMPTS)));
     } catch (err) {
-      console.warn('[SKINSUT] Não foi possível salvar a tentativa:', err);
+      console.warn('[SutuLab] Não foi possível salvar a tentativa:', err);
     }
     this.listeners.forEach((fn) => fn(this.list()));
   }

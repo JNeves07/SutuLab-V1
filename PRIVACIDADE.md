@@ -2,11 +2,11 @@
 
 Última atualização: novembro de 2026.
 
-O SKINSUT VR é uma aplicação estática de treinamento. Não há cadastro, login, anúncios, cookies de rastreamento nem envio de dados para servidor.
+O SutuLab é uma aplicação estática de treinamento. Não há cadastro, login, anúncios, cookies de rastreamento nem envio de dados para servidor.
 
 ## Dados guardados no navegador
 
-As tentativas ficam em `skinsut.v1.attempts` e as preferências em `skinsut.v1.settings`, ambas no `localStorage` deste navegador. O registro inclui data, duração, dispositivo, qualidade gráfica, pontuação, medalha, erros críticos, omissões e métricas dos pontos.
+As tentativas ficam em `sutulab.v1.attempts` e as preferências em `sutulab.v1.settings`, ambas no `localStorage` deste navegador. Se você usava o SKINSUT VR, os dados das chaves antigas (`skinsut.v1.*`) são migrados automaticamente ao abrir o SutuLab. O registro inclui data, duração, dispositivo, qualidade gráfica, pontuação, medalha, erros críticos, omissões e métricas dos pontos.
 
 ## Controle do usuário
 

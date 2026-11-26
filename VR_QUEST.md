@@ -1,4 +1,4 @@
-# Quest 3S — como usar o SKINSUT VR
+# Quest 3S — como usar o SutuLab
 
 O simulador roda no **Meta Quest 3S pelo Meta Quest Browser**, sem aplicativo nativo. O headset identificado no vídeo usa controles **Touch Plus sem anel** e lentes **Fresnel**; nenhum desses detalhes exige modelo 3D específico no app. O WebXR expõe o raio do controle por `targetRaySpace`, então o gatilho funciona igual aos controles com anel.
 

@@ -1,4 +1,4 @@
-import { SkinSutApp } from './app.js';
+import { SutuLabApp } from './app.js';
 
 const canvas = document.getElementById('scene');
 
@@ -9,7 +9,7 @@ function showFatal(message) {
   overlay.innerHTML = `
     <section class="panel start-panel">
       <header class="start-head">
-        <div class="logo">SKINSUT<span>VR</span></div>
+        <div class="logo">Sutu<span>Lab</span></div>
         <p class="tagline">Não foi possível iniciar o simulador</p>
       </header>
       <div class="start-copy">
@@ -32,9 +32,9 @@ try {
   if (!gl) {
     showFatal('O navegador não oferece WebGL. Sem ele, o laboratório 3D não pode ser renderizado.');
   } else {
-    window.skinsut = new SkinSutApp({ canvas });
+    window.sutulab = new SutuLabApp({ canvas });
   }
 } catch (error) {
-  console.error('[SKINSUT] Falha ao iniciar:', error);
+  console.error('[SutuLab] Falha ao iniciar:', error);
   showFatal(`Erro técnico: ${error?.message ?? error}`);
 }

@@ -1,4 +1,4 @@
-# SKINSUT VR
+# SutuLab
 
 ## Documentação de desenvolvimento da V1
 
@@ -8,7 +8,7 @@ Este arquivo acompanha a primeira versão do simulador. A ideia é registrar o q
 
 A dificuldade de treinar sutura simples fora do ambiente de prática é conhecida. O material é descartável, o instrutor precisa acompanhar cada aluno e a repetição em tecido real tem custo e limite. Eu queria uma forma de repetir o protocolo inteiro, não só a parte mecânica do ponto, e queria que isso rodasse no computador que eu já tinha, sem depender de uma máquina potente ou de um headset caro.
 
-Daí veio a proposta do SKINSUT VR: um laboratório virtual em que o aluno percorre as dez etapas do atendimento, toma decisões clínicas, executa quatro pontos simples e recebe uma devolutiva com nota, medalha e detalhamento por domínio. A V1 foi pensada para funcionar em três frentes: mouse e teclado, mesa digitalizadora e VR por WebXR. A mesa digitalizadora entrou porque a caneta se aproxima mais do gesto de um instrumento cirúrgico do que o mouse. O VR entrou como extensão, não como requisito.
+Daí veio a proposta do SutuLab: um laboratório virtual em que o aluno percorre as dez etapas do atendimento, toma decisões clínicas, executa quatro pontos simples e recebe uma devolutiva com nota, medalha e detalhamento por domínio. A V1 foi pensada para funcionar em três frentes: mouse e teclado, mesa digitalizadora e VR por WebXR. A mesa digitalizadora entrou porque a caneta se aproxima mais do gesto de um instrumento cirúrgico do que o mouse. O VR entrou como extensão, não como requisito.
 
 O conteúdo segue a delimitação da Resolução Cofen nº 731/2023 e usa como referência o guia de Boas Práticas em Sutura Simples do Coren-SP, de 2025. O simulador é educacional. Ele não certifica competência e não substitui avaliação clínica real. Essa ressalva aparece no menu, no relatório e nos termos de uso, porque é parte do compromisso do projeto, não um aviso decorativo.
 
@@ -36,7 +36,7 @@ Usei Vite com Three.js e JavaScript puro, em módulos ES. Cheguei a considerar u
 
 A decisão que mais mudou o projeto foi desenhar a interface dos passos em canvas e aplicar o resultado como textura em painéis 3D. Em vez de criar uma interface HTML flutuando sobre a cena, os painéis fazem parte do mundo. O mesmo painel recebe o clique do mouse, o toque da caneta e o raio do controle VR. Isso evitou duplicar telas e deixou a experiência coerente entre os três modos. O custo é que qualquer ajuste visual precisa ser desenhado em canvas, mas o ganho em consistência compensou.
 
-A persistência ficou em `localStorage`. A V1 não tem backend, login ou sincronização, então um banco de dados seria peso sem uso. As tentativas ficam na chave `skinsut.v1.attempts`, as preferências em `skinsut.v1.settings`. O limite é claro: o histórico vive naquele navegador. Se o aluno trocar de máquina ou limpar os dados do site, perde o ranking. Para a V1, isso foi aceitável e ainda ajuda na privacidade, porque nenhum dado de treino sai do dispositivo.
+A persistência ficou em `localStorage`. A V1 não tem backend, login ou sincronização, então um banco de dados seria peso sem uso. As tentativas ficam na chave `sutulab.v1.attempts`, as preferências em `sutulab.v1.settings`. O limite é claro: o histórico vive naquele navegador. Se o aluno trocar de máquina ou limpar os dados do site, perde o ranking. Para a V1, isso foi aceitável e ainda ajuda na privacidade, porque nenhum dado de treino sai do dispositivo.
 
 Também criei três presets de qualidade: baixa, média e alta. A qualidade automática estima o perfil pela memória e pelo número de núcleos do processador. Se a taxa de quadros fica abaixo de 32 por alguns segundos, o app reduz para baixa e avisa no HUD. Depois da rodada de realismo da bancada, a cena fica na faixa de 143,7 mil triângulos e 289 chamadas de desenho no preset médio, tanto no menu quanto durante a tentativa. O teto que usei foi de 150 mil triângulos e 300 chamadas, porque o mesmo código precisa caber em VR standalone.
 

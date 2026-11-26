@@ -1,7 +1,8 @@
 import { CATEGORIES } from '../core/rubric.js';
 import { formatDuration } from '../core/scoring.js';
 
-const SETTINGS_KEY = 'skinsut.v1.settings';
+const SETTINGS_KEY = 'sutulab.v1.settings';
+const LEGACY_SETTINGS_KEY = 'skinsut.v1.settings';
 
 function esc(value) {
   return String(value ?? '')
@@ -79,7 +80,8 @@ export class UI {
 
   loadSettings() {
     try {
-      return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
+      return JSON.parse(raw || '{}');
     } catch {
       return {};
     }
@@ -251,11 +253,11 @@ export class UI {
         this.onStart?.({ quality: this.settings.quality ?? 'auto', inputMode: this.settings.input ?? 'mouse' });
         break;
       case 'json':
-        if (attempt) this.download(`skinsut-${attempt.id}.json`, JSON.stringify(attempt, null, 2), 'application/json');
+        if (attempt) this.download(`sutulab-${attempt.id}.json`, JSON.stringify(attempt, null, 2), 'application/json');
         this.toast('Relatório JSON exportado.', 'ok');
         break;
       case 'csv':
-        this.download(`skinsut-tentativas-${Date.now()}.csv`, `\uFEFF${this.store.toCSV()}`, 'text/csv');
+        this.download(`sutulab-tentativas-${Date.now()}.csv`, `\uFEFF${this.store.toCSV()}`, 'text/csv');
         this.toast('CSV exportado com todas as tentativas.', 'ok');
         break;
       case 'print':
@@ -311,7 +313,7 @@ export class UI {
       .join('');
 
     w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-      <title>SKINSUT VR · Relatório</title>
+      <title>SutuLab · Relatório</title>
       <style>
         body{font-family:"Segoe UI",system-ui,sans-serif;color:#16324a;margin:36px;line-height:1.45}
         h1{margin:0 0 4px;font-size:24px} .sub{color:#567184;font-size:13px;margin-bottom:22px}
@@ -325,7 +327,7 @@ export class UI {
         .foot{margin-top:28px;font-size:11px;color:#567184}
         @media print{button{display:none}}
       </style></head><body>
-      <h1>SKINSUT VR · Relatório de treinamento</h1>
+      <h1>SutuLab · Relatório de treinamento</h1>
       <div class="sub">${esc(attempt.caseTitle ?? 'Sutura simples')} · ${esc(new Date(attempt.finishedAt).toLocaleString('pt-BR'))} · tentativa ${attempt.attemptNumber ?? 1}</div>
       <div class="score">${attempt.total} / ${attempt.max} · ${attempt.percent}%</div>
       <strong>Classificação: ${esc(attempt.medal?.label ?? '')}</strong>
@@ -335,7 +337,7 @@ export class UI {
       <table><thead><tr><th>Domínio</th><th>Pontos</th><th>Máximo</th><th>%</th></tr></thead><tbody>${categories}</tbody></table>
       ${stitches ? `<h2>Pontos executados</h2><table><thead><tr><th>#</th><th>Ângulo</th><th>Profundidade</th><th>Bordas E/S</th><th>Simetria</th><th>Tensão</th></tr></thead><tbody>${stitches}</tbody></table>` : ''}
       <div class="foot">Simulação educacional. Não substitui avaliação clínica real nem habilitação profissional.<br>
-      SKINSUT VR · V1 · matriz de 1.000 pontos sujeita a validação pedagógica.</div>
+      SutuLab · V1 · matriz de 1.000 pontos sujeita a validação pedagógica.</div>
       <button onclick="window.print()" style="margin-top:18px;padding:10px 18px;font:inherit">Imprimir</button>
       <script>setTimeout(()=>window.print(),450)<\/script>
       </body></html>`);
@@ -423,13 +425,13 @@ export class UI {
     this.openResults(`
       <h2 style="margin:0 0 8px">Política de privacidade</h2>
       <p style="color:#3d5a70;font-size:13.5px;line-height:1.7;margin:0 0 14px">
-        Esta versão do SKINSUT VR é uma aplicação estática. Não há cadastro, login,
+        Esta versão do SutuLab é uma aplicação estática. Não há cadastro, login,
         anúncios, cookies de rastreamento nem envio de dados para servidor.
       </p>
       <h3 style="font-size:14px;color:#567184;margin:18px 0 8px">Dados guardados no navegador</h3>
       <p style="color:#345268;font-size:13.5px;line-height:1.7;margin:0 0 14px">
-        As tentativas ficam em <code>skinsut.v1.attempts</code> e as preferências em
-        <code>skinsut.v1.settings</code>, ambas no <code>localStorage</code> deste navegador.
+        As tentativas ficam em <code>sutulab.v1.attempts</code> e as preferências em
+        <code>sutulab.v1.settings</code>, ambas no <code>localStorage</code> deste navegador.
         O registro inclui data, duração, dispositivo, qualidade gráfica, pontuação, medalha,
         erros críticos, omissões e métricas dos pontos.
       </p>
@@ -455,7 +457,7 @@ export class UI {
     this.openResults(`
       <h2 style="margin:0 0 8px">Termos de uso</h2>
       <p style="color:#3d5a70;font-size:13.5px;line-height:1.7;margin:0 0 14px">
-        O SKINSUT VR é um simulador educacional de sutura simples. Ele não substitui
+        O SutuLab é um simulador educacional de sutura simples. Ele não substitui
         treinamento supervisionado, avaliação clínica real nem habilitação profissional.
       </p>
       <h3 style="font-size:14px;color:#567184;margin:18px 0 8px">Uso pretendido</h3>

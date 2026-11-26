@@ -1,4 +1,4 @@
-# SKINSUT VR
+# SutuLab
 
 **V1 do simulador educacional de sutura simples.**
 
@@ -170,7 +170,7 @@ A interface 3D (painel de perguntas e HUD) é desenhada com `depthTest` desativa
 
 ## 6. Dados, relatório e ranking
 
-- Tentativas são salvas **somente neste navegador**, em `localStorage` (chave `skinsut.v1.attempts`).
+- Tentativas são salvas **somente neste navegador**, em `localStorage` (chave `sutulab.v1.attempts`).
 - São mantidas até **80 tentativas**.
 - Cada tentativa registra data, duração, dispositivo, preset, pontuação, medalha, erros críticos, omissões, métricas dos pontos e logs de eventos.
 - O relatório final mostra:

@@ -98,7 +98,7 @@ test('store limpa histórico e sobrevive a JSON inválido', () => {
   store.clear();
   assert.equal(store.list().length, 0);
 
-  storage.setItem('skinsut.v1.attempts', '{quebrado');
+  storage.setItem('sutulab.v1.attempts', '{quebrado');
   assert.deepEqual(store.list(), []);
 });
 
