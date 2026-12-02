@@ -64,18 +64,20 @@ Os arquivos finais ficam em `dist/`.
 
 ### Publicar no GitHub Pages
 
-O repositório já vem com o que é necessário para publicar:
+O projeto está pronto para publicar em um repositório **público** — no plano atual, o GitHub Pages não está disponível para repositórios privados:
 
 - `vite.config.js` usa caminhos relativos, então o site funciona na raiz do domínio ou em `https://usuario.github.io/repositorio/`;
-- `.github/workflows/deploy.yml` instala, testa, gera o build e publica no GitHub Pages a cada push na branch `main`;
+- `.github/workflows/deploy.yml` instala as dependências, roda os testes e gera o build em todo push; a publicação no Pages só é executada quando o repositório é público;
 - `public/favicon.svg` é copiado para o build.
 
 Passos:
 
-1. crie o repositório no GitHub e envie os arquivos;
+1. torne o repositório público (ou use um plano que permita Pages em repositórios privados);
 2. em **Settings > Pages**, selecione **GitHub Actions** como origem;
 3. faça um push na branch `main` e acompanhe o workflow em **Actions**;
 4. para domínio próprio, configure o domínio em **Settings > Pages** e crie o registro DNS indicado pelo GitHub.
+
+Enquanto o repositório for privado, o workflow roda testes e build, mas a etapa de publicação é ignorada.
 
 O app não precisa de backend, banco de dados ou variáveis de ambiente.
 

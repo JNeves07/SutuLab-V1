@@ -43,6 +43,9 @@ jobs:
 
   deploy:
     needs: build
+    # GitHub Pages exige repositorio publico (ou plano pago). Em repositorio
+    # privado o build e os testes continuam rodando; so a publicacao e pulada.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
