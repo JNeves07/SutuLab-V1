@@ -436,7 +436,12 @@ export class SutuLabApp {
       // No VR, a interface 2D não é visível: inicia automaticamente.
       if (!this.running) {
         this.ui.hideOverlays();
-        this.startAttempt({ quality, inputMode: 'vr' });
+        this.startAttempt({
+          quality,
+          inputMode: 'vr',
+          student: this.ui.settings.student ?? '',
+          group: this.ui.settings.group ?? '',
+        });
       }
       this.ui.setRunning(false);
       this.setupControllers();
@@ -653,7 +658,7 @@ export class SutuLabApp {
   }
 
   // ---------------------------------------------------------------- attempt
-  startAttempt({ quality = 'auto', inputMode = 'mouse' }) {
+  startAttempt({ quality = 'auto', inputMode = 'mouse', student = '', group = '' }) {
     const resolved = quality === 'auto' ? this.detectedQuality : quality;
     this.applyQuality(resolved);
     this.downgraded = false;
@@ -674,6 +679,8 @@ export class SutuLabApp {
       caseTitle: 'Sutura simples · ferida incisa em antebraço',
       inputMode,
       preset: resolved,
+      student,
+      group,
       startedAt: new Date().toISOString(),
     };
 

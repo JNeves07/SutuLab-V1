@@ -102,6 +102,56 @@ test('store limpa histórico e sobrevive a JSON inválido', () => {
   assert.deepEqual(store.list(), []);
 });
 
+test('store agrupa tentativas por aluno para o painel do instrutor', () => {
+  const storage = new MemoryStorage();
+  const store = new AttemptStore(storage);
+  store.save(makeAttempt(700, 'bronze', '2026-05-01T10:00:00.000Z', { student: 'Ana', group: 'Turma A' }));
+  store.save(makeAttempt(900, 'ouro', '2026-05-02T10:00:00.000Z', { student: 'ana', group: 'Turma A' }));
+  store.save(makeAttempt(500, 'dev', '2026-05-03T10:00:00.000Z', { student: 'Bruno', group: 'Turma B' }));
+
+  const groups = store.byStudent();
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].student, 'Ana');
+  assert.equal(groups[0].count, 2);
+  assert.equal(groups[0].best, 900);
+  assert.equal(groups[0].average, 800);
+  assert.equal(groups[0].approvedRate, 100);
+  assert.equal(groups[0].group, 'Turma A');
+  assert.equal(groups[1].student, 'Bruno');
+  assert.equal(groups[1].approvedRate, 0);
+});
+
+test('store importa tentativas sem duplicar ids e ignora registros inválidos', () => {
+  const storage = new MemoryStorage();
+  const store = new AttemptStore(storage);
+  const first = store.save(makeAttempt(600, 'bronze', '2026-06-01T10:00:00.000Z'));
+
+  const result = store.importRecords([
+    first,
+    makeAttempt(800, 'prata', '2026-06-02T10:00:00.000Z', { id: 'importado-1', student: 'Carla' }),
+    { id: 'quebrado' },
+    null,
+  ]);
+
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, 3);
+  assert.equal(store.list().length, 2);
+  assert.equal(store.list()[1].student, 'Carla');
+  assert.throws(() => store.importRecords({}), /lista/);
+});
+
+test('CSV inclui aluno e turma', () => {
+  const storage = new MemoryStorage();
+  const store = new AttemptStore(storage);
+  store.save(makeAttempt(750, 'prata', '2026-07-01T10:00:00.000Z', { student: 'Davi', group: 'Turma C' }));
+
+  const csv = store.toCSV();
+  assert.match(csv.split('\r\n')[0], /"aluno"/);
+  assert.match(csv.split('\r\n')[0], /"turma"/);
+  assert.match(csv.split('\r\n')[1], /"Davi"/);
+  assert.match(csv.split('\r\n')[1], /"Turma C"/);
+});
+
 test('store descarta tentativas antigas acima do limite', () => {
   const storage = new MemoryStorage();
   const store = new AttemptStore(storage);

@@ -174,18 +174,20 @@ A interface 3D (painel de perguntas e HUD) é desenhada com `depthTest` desativa
 
 - Tentativas são salvas **somente neste navegador**, em `localStorage` (chave `sutulab.v1.attempts`).
 - São mantidas até **80 tentativas**.
-- Cada tentativa registra data, duração, dispositivo, preset, pontuação, medalha, erros críticos, omissões, métricas dos pontos e logs de eventos.
+- Cada tentativa registra data, duração, dispositivo, preset, aluno, turma, pontuação, medalha, erros críticos, omissões, métricas dos pontos e logs de eventos.
 - O relatório final mostra:
   - pontuação e classificação;
+  - aluno e turma, quando informados;
   - desempenho por domínio;
   - variação em relação à melhor tentativa anterior;
   - tabela dos pontos executados;
   - erros críticos.
 - Exportações disponíveis:
   - **JSON** da tentativa atual;
-  - **CSV** com todo o histórico;
+  - **CSV** com todo o histórico, incluindo aluno e turma;
   - **Imprimir / PDF** pelo diálogo de impressão do navegador.
 - O **Ranking** local ordena as tentativas por pontuação.
+- O **Painel do instrutor** agrupa as tentativas por aluno, mostra melhor nota, média e taxa de aprovação, e permite **importar JSON** para consolidar dados de outra máquina.
 - Limpar os dados do navegador apaga o histórico. Não há envio de dados para servidor.
 
 ### Segurança e privacidade
@@ -207,7 +209,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-- `npm.cmd test` executa 12 testes de rubrica, curvas de pontuação, classificação, motor de score, persistência, ranking e CSV.
+- `npm.cmd test` executa 17 testes de rubrica, curvas de pontuação, classificação, motor de score, persistência, ranking, CSV, importação e agrupamento por aluno.
 - O build atual gera `dist/` com aviso apenas de tamanho de chunk (Three.js incluído). O gzip fica em torno de 166 kB para o JS.
 
 ---

@@ -101,7 +101,7 @@ A matriz de 1.000 pontos é uma proposta. Ela foi construída para cobrir comuni
 
 ## Próximos passos
 
-Para a V2, os caminhos mais óbvios são ampliar os casos clínicos, incluir um painel para o instrutor acompanhar várias tentativas e permitir exportar e importar histórico. Também faz sentido trabalhar a acessibilidade da interface, com mais contraste, navegação por teclado e ajustes de legibilidade nos painéis 3D.
+Para a V2, os caminhos mais óbvios são ampliar os casos clínicos, evoluir o painel do instrutor (já iniciado na V1 com agrupamento por aluno, exportação e importação) e trabalhar a acessibilidade da interface, com mais contraste, navegação por teclado e ajustes de legibilidade nos painéis 3D.
 
 Para a V3, a ambição é maior: retorno tátil em dispositivos compatíveis, treino multiusuário com instrutor no ambiente virtual e, talvez, certificação interna para cursos. Nada disso está pronto. A V1 é a base funcional que permite discutir essas etapas com dados concretos, e não só com ideias.
 

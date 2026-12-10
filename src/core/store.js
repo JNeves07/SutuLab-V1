@@ -86,6 +86,74 @@ export class AttemptStore {
     this.write([]);
   }
 
+  /**
+   * Importa tentativas exportadas de outro navegador.
+   * Ignora registros sem pontuação numérica e ids já existentes.
+   */
+  importRecords(records) {
+    if (!Array.isArray(records)) {
+      throw new Error('O arquivo precisa conter uma lista de tentativas.');
+    }
+    const list = this.read();
+    const ids = new Set(list.map((a) => a.id).filter(Boolean));
+    let added = 0;
+    let skipped = 0;
+    for (const item of records) {
+      if (!item || typeof item !== 'object' || !Number.isFinite(item.total)) {
+        skipped += 1;
+        continue;
+      }
+      const id = typeof item.id === 'string' && item.id ? item.id : makeId();
+      if (ids.has(id)) {
+        skipped += 1;
+        continue;
+      }
+      ids.add(id);
+      list.push({ ...item, id });
+      added += 1;
+    }
+    this.write(list);
+    return { added, skipped };
+  }
+
+  /** Agrupa tentativas por aluno para o painel do instrutor. */
+  byStudent() {
+    const groups = new Map();
+    for (const attempt of this.read()) {
+      const name = String(attempt.student ?? '').trim() || 'Sem identificação';
+      const key = name.toLocaleLowerCase('pt-BR');
+      const group = groups.get(key) ?? {
+        student: name,
+        group: String(attempt.group ?? '').trim(),
+        attempts: [],
+      };
+      if (!group.group && attempt.group) group.group = String(attempt.group).trim();
+      group.attempts.push(attempt);
+      groups.set(key, group);
+    }
+    return [...groups.values()]
+      .map((entry) => {
+        const totals = entry.attempts.map((a) => a.total);
+        const approved = entry.attempts.filter((a) =>
+          ['ouro', 'prata', 'bronze'].includes(a.medal?.id)
+        ).length;
+        return {
+          student: entry.student,
+          group: entry.group,
+          count: entry.attempts.length,
+          best: Math.max(...totals),
+          average: Math.round(totals.reduce((sum, n) => sum + n, 0) / totals.length),
+          approvedRate: Math.round((approved / entry.attempts.length) * 100),
+          last: entry.attempts
+            .map((a) => a.finishedAt)
+            .filter(Boolean)
+            .sort()
+            .at(-1),
+        };
+      })
+      .sort((a, b) => b.best - a.best || a.student.localeCompare(b.student, 'pt-BR'));
+  }
+
   best() {
     return this.read().reduce((best, a) => (!best || a.total > best.total ? a : best), null);
   }
@@ -114,8 +182,8 @@ export class AttemptStore {
 
   toCSV() {
     const header = [
-      'id', 'data', 'tentativa', 'pontuacao', 'maximo', 'percentual', 'classificacao',
-      'criticos', 'duracao_s', 'entrada', 'qualidade', 'pontos_executados',
+      'id', 'data', 'aluno', 'turma', 'tentativa', 'pontuacao', 'maximo', 'percentual',
+      'classificacao', 'criticos', 'duracao_s', 'entrada', 'qualidade', 'pontos_executados',
       'angulo_medio', 'profundidade_media_mm',
     ];
     const rows = this.read().map((a) => {
@@ -124,6 +192,8 @@ export class AttemptStore {
       return [
         a.id,
         a.finishedAt,
+        a.student ?? '',
+        a.group ?? '',
         a.attemptNumber ?? '',
         a.total,
         a.max,

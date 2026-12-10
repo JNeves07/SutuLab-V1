@@ -38,15 +38,20 @@ export class UI {
       modeChip: document.getElementById('mode-chip'),
       quality: document.getElementById('sel-quality'),
       input: document.getElementById('sel-input'),
+      student: document.getElementById('inp-student'),
+      group: document.getElementById('inp-group'),
     };
 
     this.toastTimer = null;
     this.settings = this.loadSettings();
     this.el.quality.value = this.settings.quality ?? 'auto';
     this.el.input.value = this.settings.input ?? 'mouse';
+    this.el.student.value = this.settings.student ?? '';
+    this.el.group.value = this.settings.group ?? '';
 
     document.getElementById('btn-start').addEventListener('click', () => this.start());
     document.getElementById('btn-ranking').addEventListener('click', () => this.showRanking());
+    document.getElementById('btn-instructor').addEventListener('click', () => this.showInstructor());
     document.getElementById('btn-about').addEventListener('click', () => this.showAbout());
     document.getElementById('btn-privacy').addEventListener('click', () => this.showPrivacy());
     document.getElementById('btn-terms').addEventListener('click', () => this.showTerms());
@@ -99,13 +104,17 @@ export class UI {
     this.audio.ensure();
     const quality = this.el.quality.value;
     const inputMode = this.el.input.value;
+    const student = this.el.student.value.trim().slice(0, 60);
+    const group = this.el.group.value.trim().slice(0, 40);
     this.settings.quality = quality;
     this.settings.input = inputMode;
+    this.settings.student = student;
+    this.settings.group = group;
     this.saveSettings();
     this.hideOverlays();
     this.setRunning(true);
     this.setMode(inputMode);
-    this.onStart?.({ quality, inputMode });
+    this.onStart?.({ quality, inputMode, student, group });
   }
 
   setRunning(running) {
@@ -216,6 +225,7 @@ export class UI {
         <div class="result-title">
           <h2>${esc(medal.label)}${isBest ? ' · melhor resultado' : ''}</h2>
           <p>${esc(attempt.caseTitle ?? 'Sutura simples')} · tentativa ${attempt.attemptNumber ?? 1} · ${esc(new Date(attempt.finishedAt).toLocaleString('pt-BR'))}</p>
+          ${attempt.student || attempt.group ? `<p style="margin-top:2px">Aluno: <b>${esc(attempt.student || 'não informado')}</b>${attempt.group ? ` · Turma: <b>${esc(attempt.group)}</b>` : ''}</p>` : ''}
           <div class="score-big">${attempt.total}<small>/ ${attempt.max} · ${attempt.percent}%</small></div>
         </div>
       </div>
@@ -265,6 +275,12 @@ export class UI {
         break;
       case 'ranking':
         this.showRanking();
+        break;
+      case 'instructor':
+        this.showInstructor();
+        break;
+      case 'import':
+        this.importHistory();
         break;
       case 'menu':
         this.closeResults();
@@ -329,6 +345,7 @@ export class UI {
       </style></head><body>
       <h1>SutuLab · Relatório de treinamento</h1>
       <div class="sub">${esc(attempt.caseTitle ?? 'Sutura simples')} · ${esc(new Date(attempt.finishedAt).toLocaleString('pt-BR'))} · tentativa ${attempt.attemptNumber ?? 1}</div>
+      ${attempt.student || attempt.group ? `<div class="sub">Aluno: <b>${esc(attempt.student || 'não informado')}</b>${attempt.group ? ` · Turma: <b>${esc(attempt.group)}</b>` : ''}</div>` : ''}
       <div class="score">${attempt.total} / ${attempt.max} · ${attempt.percent}%</div>
       <strong>Classificação: ${esc(attempt.medal?.label ?? '')}</strong>
       <p>Duração: ${formatDuration(attempt.durationS ?? 0)} · Pontos executados: ${(attempt.stitches ?? []).length} · Erros críticos: ${(attempt.criticals ?? []).length}</p>
@@ -353,6 +370,7 @@ export class UI {
         (a, i) => `
         <tr>
           <td>${i + 1}º</td>
+          <td>${esc(a.student || '—')}</td>
           <td>${esc(new Date(a.finishedAt).toLocaleString('pt-BR'))}</td>
           <td>${esc(a.medal?.label ?? '')}</td>
           <td>${formatDuration(a.durationS ?? 0)}</td>
@@ -369,17 +387,91 @@ export class UI {
         ${summary.approvedRate}% com classificação Ouro/Prata/Bronze
       </p>
       ${ranking.length
-        ? `<table class="rank-table"><thead><tr><th>#</th><th>Data</th><th>Medalha</th><th>Tempo</th><th>Críticos</th><th>Pontos</th></tr></thead><tbody>${rows}</tbody></table>`
+        ? `<table class="rank-table"><thead><tr><th>#</th><th>Aluno</th><th>Data</th><th>Medalha</th><th>Tempo</th><th>Críticos</th><th>Pontos</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<div class="empty">Nenhuma tentativa registrada ainda. Conclua o treinamento para entrar no ranking.</div>'}
       <div class="result-actions" style="margin-top:20px">
         <button class="primary" type="button" data-action="menu">Voltar ao início</button>
+        <button type="button" data-action="instructor">Painel do instrutor</button>
         <button type="button" data-action="csv" ${ranking.length ? '' : 'disabled'}>Exportar CSV</button>
+        <button type="button" data-action="import">Importar JSON</button>
         <button type="button" data-action="clear" ${ranking.length ? '' : 'disabled'}>Limpar histórico</button>
       </div>
       <p style="color:#567184;font-size:11px;margin-top:14px">
-        Ranking local (este navegador). Em V2, sincronização com painel docente.
+        Histórico local (este navegador). O painel do instrutor agrupa por aluno e permite exportar ou importar a turma inteira.
       </p>
     `);
+  }
+
+  // ------------------------------------------------------- painel do instrutor
+  showInstructor() {
+    const groups = this.store.byStudent();
+    const summary = this.store.summary();
+    const rows = groups
+      .map(
+        (g) => `
+        <tr>
+          <td>${esc(g.student)}</td>
+          <td>${esc(g.group || '—')}</td>
+          <td>${g.count}</td>
+          <td><b>${g.best}</b></td>
+          <td>${g.average}</td>
+          <td>${g.approvedRate}%</td>
+          <td>${g.last ? esc(new Date(g.last).toLocaleDateString('pt-BR')) : '—'}</td>
+        </tr>`
+      )
+      .join('');
+
+    this.openResults(`
+      <h2 style="margin:0 0 6px">Painel do instrutor</h2>
+      <p style="color:#567184;font-size:13px;margin:0 0 18px">
+        ${groups.length} aluno(s) · ${summary.count} tentativa(s) · média geral ${summary.average} pts ·
+        ${summary.approvedRate}% com classificação Ouro/Prata/Bronze
+      </p>
+      ${groups.length
+        ? `<table class="rank-table"><thead><tr><th>Aluno</th><th>Turma</th><th>Tentativas</th><th>Melhor</th><th>Média</th><th>Aprovação</th><th>Última</th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">Nenhuma tentativa registrada. Peça ao aluno para informar o nome antes de iniciar o treinamento.</div>'}
+      <div class="result-actions" style="margin-top:20px">
+        <button class="primary" type="button" data-action="menu">Voltar ao início</button>
+        <button type="button" data-action="ranking">Ranking individual</button>
+        <button type="button" data-action="csv" ${groups.length ? '' : 'disabled'}>Exportar CSV</button>
+        <button type="button" data-action="import">Importar JSON</button>
+        <button type="button" data-action="clear" ${groups.length ? '' : 'disabled'}>Limpar histórico</button>
+      </div>
+      <p style="color:#567184;font-size:11px;margin-top:14px">
+        Os dados ficam neste navegador. Para levar a turma para outro computador, exporte o CSV ou o JSON
+        e importe no mesmo painel da outra máquina.
+      </p>
+    `);
+  }
+
+  importHistory() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const records = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.attempts)
+            ? data.attempts
+            : data && typeof data.total === 'number'
+              ? [data]
+              : null;
+        const result = this.store.importRecords(records);
+        this.toast(
+          `${result.added} tentativa(s) importada(s); ${result.skipped} ignorada(s).`,
+          result.added ? 'ok' : 'warn',
+          6000
+        );
+        this.showInstructor();
+      } catch (err) {
+        this.toast(`Não foi possível importar: ${err.message}`, 'error', 7000);
+      }
+    });
+    input.click();
   }
 
   // ------------------------------------------------------------------ ajuda
