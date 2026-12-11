@@ -134,8 +134,8 @@ export class SutuLabApp {
 
   initScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xe7f0f4);
-    this.scene.fog = new THREE.Fog(0xe7f0f4, 3.6, 8.5);
+    this.scene.background = new THREE.Color(0xdff7f3);
+    this.scene.fog = new THREE.Fog(0xdff7f3, 3.6, 8.5);
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 30);
     this.player = new THREE.Group();
@@ -232,7 +232,7 @@ export class SutuLabApp {
     this.sterileField.add(fieldMesh);
 
     // Reforço da fenestra, como nos campos cirúrgicos reais.
-    const hemMat = new THREE.MeshStandardMaterial({ color: 0x25695d, roughness: 0.92 });
+    const hemMat = new THREE.MeshStandardMaterial({ color: 0x043B3F, roughness: 0.92 });
     for (const z of [-0.075, 0.075]) {
       const hem = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.004, 0.003, 2, 0.0012), hemMat);
       hem.position.set(0, z, 0.0018);
@@ -337,7 +337,7 @@ export class SutuLabApp {
     // Cursor 3D (mouse / mesa digitalizadora)
     this.cursor = new THREE.Mesh(
       new THREE.RingGeometry(0.0035, 0.0055, 24),
-      new THREE.MeshBasicMaterial({ color: 0x0b7a70, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })
+      new THREE.MeshBasicMaterial({ color: 0x057E86, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })
     );
     this.cursor.renderOrder = 30;
     this.cursor.visible = false;
@@ -348,7 +348,7 @@ export class SutuLabApp {
     this.xrCursor = new THREE.Mesh(
       new THREE.SphereGeometry(XR_SETTINGS.cursorRadius, 12, 8),
       new THREE.MeshBasicMaterial({
-        color: 0x0b7a70,
+        color: 0x057E86,
         depthTest: false,
         depthWrite: false,
         toneMapped: false,
@@ -518,7 +518,7 @@ export class SutuLabApp {
           new THREE.Vector3(0, 0, -1),
         ]),
         new THREE.LineBasicMaterial({
-          color: 0x0b7a70,
+          color: 0x057E86,
           transparent: true,
           opacity: 0.85,
           depthTest: false,
@@ -531,7 +531,7 @@ export class SutuLabApp {
 
       const tip = new THREE.Mesh(
         new THREE.SphereGeometry(0.008, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0x0b7a70, depthTest: false })
+        new THREE.MeshBasicMaterial({ color: 0x057E86, depthTest: false })
       );
       tip.position.z = -0.02;
       tip.renderOrder = 29;
@@ -542,7 +542,7 @@ export class SutuLabApp {
 
       const listeners = {
         connected: (event) => {
-          const color = event.data?.handedness === 'left' ? 0x2568a8 : 0x0b7a70;
+          const color = event.data?.handedness === 'left' ? 0x149EA4 : 0x057E86;
           line.material.color.setHex(color);
           tip.material.color.setHex(color);
           line.visible = true;
@@ -1002,7 +1002,7 @@ export class SutuLabApp {
       return;
     }
     this.xrCursor.position.copy(hit.point);
-    this.xrCursor.material.color.setHex(hit.handler instanceof Board ? 0x0b7a70 : 0x2568a8);
+    this.xrCursor.material.color.setHex(hit.handler instanceof Board ? 0x057E86 : 0x149EA4);
     this.xrCursor.visible = true;
   }
 
